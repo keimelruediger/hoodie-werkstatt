@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hoodie in 3D</title>
+<meta name="claude:search" content="Drehbare 3D-Ansicht eines bedruckbaren Kapuzenpullovers. Stofffarbe und zwei Zeilen Aufdruck lassen sich ändern. Heller Hoodie mit dem Logo der KSM vor blauem Hintergrund, passend zum Planspiel Hoodie-Werkstatt.">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#fff;color:#161616;font:17px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 356px}
+#buehne{position:relative;background:#008ecc;color:#fff;min-height:0;min-width:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+form{padding:32px 24px 24px 28px;align-self:center}form img{display:block;width:170px;height:auto;margin:0 0 30px -4px}h1{font-size:34px;line-height:1.1;margin:0 0 26px}
+fieldset{border:0;padding:0;margin:0 0 24px}legend,label{font-weight:600;padding:0;margin:0 0 8px;display:block}
+.farben{display:flex;flex-wrap:wrap;gap:7px}.farben input{appearance:none;-webkit-appearance:none;width:44px;height:44px;margin:0;border-radius:50%;background:var(--f);border:2px solid #8a8f94;cursor:pointer}
+.farben input:checked{border-color:#fff;box-shadow:0 0 0 3px #008ecc}
+input[type=text]{font:inherit;width:100%;min-height:46px;padding:8px 12px;border:1px solid #8a8f94;border-radius:8px;background:#fff;color:#161616;margin-bottom:16px}
+button{font:inherit;font-weight:600;min-height:46px;padding:8px 16px;border-radius:8px;border:2px solid #161616;background:none;color:#161616;cursor:pointer;margin:0 8px 8px 0}
+:focus-visible{outline:3px solid #008ecc;outline-offset:4px}#stand{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px}#stand[hidden]{display:none}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}form img{display:none}form{padding:14px 18px 8px;align-self:end;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}h1{display:none}fieldset,.knopf{grid-column:1/-1;margin-bottom:10px}.farben input{width:44px;height:44px}input[type=text]{margin-bottom:10px}legend,label{font-size:15px;margin-bottom:4px}}
+.nur{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}.nur form{display:none}
+</style></head><body>
+<div id="buehne"><canvas id="c" aria-label="Drehbarer Hoodie in 3D"></canvas><div id="stand" role="status">Der Hoodie wird geladen</div></div>
+<form id="f"><img id="logo" alt="Logo der KSM" src="data:image/png;base64,/*LOGO*/"><h1>Euer Hoodie</h1><fieldset><legend>Stofffarbe</legend><div class="farben" id="farben"></div></fieldset>
+<div><label for="z1">Aufdruck</label><input type="text" id="z1" maxlength="10" autocomplete="off"></div><div><label for="z2">Zeile darunter</label><input type="text" id="z2" maxlength="24" autocomplete="off"></div>
+<div class="knopf"><button type="button" id="vo">Vorne</button><button type="button" id="hi">Hinten</button><button type="button" id="dr" aria-pressed="true">Drehung anhalten</button></div></form>
+<script>/*THREE*/</script>
+<script type="application/json" id="modell">/*MODELL*/</script>
+<script>{
+const $=i=>document.getElementById(i),KEY='hoodie-3d',NUR=location.hash==='#ansicht';if(NUR)document.body.classList.add('nur');
+const FARBEN=[['Weiß','#f4f1ee','#008ecc'],['Graumeliert','#a9a8aa','#1f1a1d'],['Schwarz','#232124','#ffffff'],['Marineblau','#24314f','#ffffff'],['Flaschengrün','#1f4a3a','#ffffff'],['Senfgelb','#d59a26','#1f1a1d']];
+let st={f:0,z1:'12b',z2:'Abschluss 2027'};try{st={...st,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}if(!FARBEN[st.f])st.f=0;
+const merke=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+$('farben').innerHTML=FARBEN.map((f,i)=>`<input type="radio" name="farbe" id="farbe${i}" value="${i}" aria-label="${f[0]}" title="${f[0]}" style="--f:${f[1]}" ${i===+st.f?'checked':''}>`).join('');$('z1').value=st.z1;$('z2').value=st.z2;$('f').onsubmit=e=>e.preventDefault();
+function los(){
+ const T=THREE,r=new T.WebGLRenderer({canvas:$('c'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.NeutralToneMapping;r.toneMappingExposure=1;
+ const sz=new T.Scene();sz.background=new T.Color('#008ecc');
+ const pm=new T.PMREMGenerator(r);sz.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;sz.environmentIntensity=.42;
+ const cam=new T.PerspectiveCamera(28,1,.1,50),ctl=new T.OrbitControls(cam,r.domElement);ctl.target.set(0,.36,0);ctl.enableDamping=true;ctl.enablePan=false;ctl.enableZoom=!NUR;ctl.minPolarAngle=.6;ctl.maxPolarAngle=1.75;
+ const key=new T.DirectionalLight('#fff4ea',2.5);key.position.set(-3,4.2,4.2);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-1.9,right:1.9,top:2.1,bottom:-2.1,near:2,far:12});key.shadow.normalBias=.02;key.shadow.radius=5;cam.add(key);sz.add(cam);cam.add(key.target);key.position.set(-3,3.6,-3);key.target.position.set(0,0,-7.5);
+ const kante=new T.DirectionalLight('#d3ecff',1.1);kante.position.set(4,2,-4);sz.add(kante);
+ // Netz auspacken
+ const m=JSON.parse($('modell').textContent),b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,q=new Uint16Array(b(m.p)),a=new Uint8Array(b(m.a)),n=q.length/3,pos=new Float32Array(n*3),ao=new Float32Array(n),teil=new Float32Array(n),inn=new Float32Array(n);
+ for(let i=0;i<q.length;i++)pos[i]=m.L[i%3]+q[i]/65535*(m.U[i%3]-m.L[i%3]);for(let i=0;i<n;i++){ao[i]=a[3*i]/255;teil[i]=a[3*i+1];inn[i]=a[3*i+2]/255}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(new Int16Array(b(m.n)),3,true));g.setAttribute('ao',new T.BufferAttribute(ao,1));g.setAttribute('t1',new T.BufferAttribute(inn,1));for(const k of[2,3])g.setAttribute('t'+k,new T.BufferAttribute(Float32Array.from(teil,v=>v===k?1:0),1));{const e=new Uint32Array(b(m.i)),d=new Int16Array(b(m.j)),x=new Uint32Array(e.length*6);for(let i=0;i<e.length;i++){const o=e[i],p=o+d[3*i],q=o+d[3*i+1],s=o+d[3*i+2];x.set([o,p,q,o,q,s],6*i)}g.setIndex(new T.BufferAttribute(x,1))}
+ const cv=document.createElement('canvas');cv.width=2048;cv.height=1434;const dr=new T.CanvasTexture(cv);dr.colorSpace=T.SRGBColorSpace;dr.anisotropy=8;
+ const lt=new T.Texture($('logo'));lt.colorSpace=T.SRGBColorSpace;lt.anisotropy=8;$('logo').decode().then(()=>{lt.needsUpdate=true});
+ const U={logo:{value:lt},hell:{value:1},druck:{value:dr},futter:{value:new T.Color('#00507d')},W:{value:new T.Vector3(...m.W)},A:{value:new T.Vector3(...m.C).sub(new T.Vector3(...m.W)).normalize()}};
+ const stoff=new T.MeshPhysicalMaterial({roughness:.92,sheen:.35,sheenRoughness:.6,side:T.DoubleSide});
+ stoff.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float ao,t1,t2,t3;varying float vA,v1,v2,v3;varying vec3 vP,vNo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvA=ao;v1=t1;v2=t2;v3=t3;vP=position;vNo=normal;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform sampler2D druck,logo;uniform float hell;uniform vec3 futter,W,A;varying float vA,v1,v2,v3;varying vec3 vP,vNo;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+float rippe(float a){float w=fwidth(a);return mix(.5+.5*cos(a),.5,smoothstep(1.,3.,w));}
+// Logo: auf weissem Stoff direkt gedruckt, sonst auf weissem Aufnaeher
+vec3 mitLogo(vec3 c,vec2 u,float b){vec2 q=abs(u-.5)*vec2(1.,.6078)*b,h=vec2(1.,.6078)*b*.5+.013*(1.-hell),e=q-(h-.012);float s=length(max(e,0.))+min(max(e.x,e.y),0.)-.012,w=max(fwidth(s),.0005);
+ vec3 t=texture2D(logo,u).rgb,l=(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.)?t:vec3(1.);return mix(c,mix(vec3(.93),c,hell)*l,1.-smoothstep(-w,w,s));}
+float hoehe(){vec3 w=abs(vNo);vec2 u=w.z>.55?vP.xy:(w.x>.6?vP.zy:vP.xz);float w2=max(fwidth(u.x),fwidth(u.y))*230.;float h=vn(u*230.)*.0008*(1.-smoothstep(.4,1.2,w2))+vn(u*60.)*.0006;
+ if(v2>.5)h+=.007*rippe(atan(vP.z*1.55,vP.x)*92.);
+ if(v3>.5){vec3 q=vec3(abs(vP.x),vP.yz)-W;q-=A*dot(q,A);h+=.006*rippe(atan(q.z,q.x)*38.);}
+ return h;}`).replace('#include <color_fragment>',`#include <color_fragment>
+ float in1=smoothstep(.4,.6,v1);diffuseColor.rgb=mix(diffuseColor.rgb,futter,in1);
+ if(vNo.z>.15&&in1<.5&&abs(vP.x)<.5){vec2 u=vec2(vP.x+.5,vP.y+.29)/vec2(1.,.7);if(u.y>0.&&u.y<1.){vec4 d=texture2D(druck,u);diffuseColor.rgb=mix(diffuseColor.rgb,d.rgb,d.a);}}
+ {vec3 lv=mitLogo(diffuseColor.rgb,(vP.xy-vec2(.285,.43))/vec2(.21,.1276)+.5,.21),lh=mitLogo(diffuseColor.rgb,(vec2(-vP.x,vP.y)-vec2(0.,.36))/vec2(.62,.3768)+.5,.62);
+ if(in1<.5&&vP.y>.05){if(vNo.z>.1)diffuseColor.rgb=lv;if(vNo.z<-.1)diffuseColor.rgb=lh;}}
+ diffuseColor.rgb*=mix(.42,1.,smoothstep(.1,.95,vA));`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ {float h=hoehe();vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx);float dt=dot(sx,R1)*faceDirection;vec3 gr=sign(dt)*(dFdx(h)*R1+dFdy(h)*R2);normal=normalize(abs(dt)*normal-gr);}`)};
+ const h=new T.Mesh(g,stoff);h.castShadow=h.receiveShadow=true;const G=new T.Group();G.add(h);sz.add(G);
+ // Kordeln und Oesen
+ const kf=document.createElement('canvas');kf.width=kf.height=64;{const x=kf.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);x.strokeStyle='#bbb';x.lineWidth=9;for(const o of[-64,0,64]){x.beginPath();x.moveTo(o,0);x.lineTo(o+64,64);x.moveTo(o+64,0);x.lineTo(o,64);x.stroke()}}
+ const kt=new T.CanvasTexture(kf);kt.wrapS=kt.wrapT=T.RepeatWrapping;kt.repeat.set(34,2);const km=new T.MeshStandardMaterial({map:kt,bumpMap:kt,bumpScale:1.5,roughness:.8}),metall=new T.MeshStandardMaterial({color:'#d8d4d2',metalness:1,roughness:.28});
+ m.k.forEach((k,i)=>{const pts=k.map(p=>new T.Vector3(...p)),c=new T.CatmullRomCurve3(pts),t=new T.Mesh(new T.TubeGeometry(c,140,.0145,12),km);t.castShadow=t.receiveShadow=true;G.add(t);
+  const e=pts.at(-1),v=pts.at(-3),ri=e.clone().sub(v).normalize(),kn=new T.Mesh(new T.CylinderGeometry(.0165,.0165,.075,18),metall);kn.position.copy(e).addScaledVector(ri,.02);kn.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),ri);kn.castShadow=true;G.add(kn);
+  const s=i?1:-1,o=new T.Mesh(new T.TorusGeometry(.026,.0075,12,32),metall);o.position.set(s*m.oese[0],m.oese[1],m.oese[2]);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(s*m.on[0],m.on[1],m.on[2]).normalize());G.add(o)});
+ // weicher Bodenschatten
+ const bc=document.createElement('canvas');bc.width=bc.height=256;{const x=bc.getContext('2d'),v=x.createRadialGradient(128,128,0,128,128,128);v.addColorStop(0,'rgba(0,25,50,.62)');v.addColorStop(.45,'rgba(0,25,50,.30)');v.addColorStop(1,'rgba(0,25,50,0)');x.fillStyle=v;x.fillRect(0,0,256,256)}
+ const btx=new T.CanvasTexture(bc);btx.colorSpace=T.SRGBColorSpace;const bo=new T.Mesh(new T.PlaneGeometry(3.4,1.9),new T.MeshBasicMaterial({map:btx,transparent:true,depthWrite:false,toneMapped:false}));bo.rotation.x=-Math.PI/2;bo.position.y=-1.22;sz.add(bo);
+ function male(){const f=FARBEN[st.f],x=cv.getContext('2d');stoff.color.set(f[1]);U.hell.value=+st.f===0?1:0;stoff.sheenColor=new T.Color(f[1]).lerp(new T.Color('#fff'),.3);km.color.set(+st.f===0?'#008ecc':'#f4f1ee');U.futter.value.set(+st.f===0?'#00507d':f[1]).multiplyScalar(+st.f===0?1:.6);
+  x.clearRect(0,0,2048,1434);x.fillStyle=f[2];x.globalAlpha=1/255;x.fillRect(0,0,2048,1434);x.fillStyle=+st.f===0?"#1f1a1d":f[2];x.clearRect(0,920,2048,514);x.fillRect(0,920,2048,514);x.fillStyle=f[2];x.globalAlpha=.96;x.textAlign='center';x.textBaseline='alphabetic';const F=' "Avenir Next",Avenir,"Segoe UI",Roboto,Arial,sans-serif';
+  const pass=(t,g,w,b)=>{x.font=w+' '+g+'px'+F;const k=Math.min(1,b/Math.max(1,x.measureText(t).width));x.font=w+' '+g*k+'px'+F};
+  pass(st.z1,760,800,1560);x.fillText(st.z1,1024,850);if(+st.f===0)x.fillStyle='#1f1a1d';pass(st.z2,190,700,1560);x.fillText(st.z2,1024,1110);dr.needsUpdate=true;merke()}
+ male();document.querySelectorAll('[name=farbe]').forEach(e=>e.onchange=()=>{st.f=+e.value;male()});for(const z of['z1','z2'])$(z).oninput=e=>{st[z]=e.target.value;male()};
+ let dreh=!matchMedia('(prefers-reduced-motion:reduce)').matches,ziel=null;const knopf=()=>{$('dr').textContent=dreh?'Drehung anhalten':'Drehen lassen';$('dr').setAttribute('aria-pressed',dreh)};knopf();
+ $('dr').onclick=()=>{dreh=!dreh;ziel=null;knopf()};const auf=w=>{dreh=false;ziel=w;knopf()};$('vo').onclick=()=>auf(0);$('hi').onclick=()=>auf(Math.PI);ctl.addEventListener('start',()=>{dreh=false;ziel=null;knopf()});
+ let ab=0;const gr=()=>{const e=$('buehne'),w=e.clientWidth,hh=e.clientHeight;if(!w||!hh)return;r.setSize(w,hh,false);cam.aspect=w/hh;const neu=Math.max(3.5,2.95/cam.aspect)/2/Math.tan(14*Math.PI/180)+.4;ctl.minDistance=neu*.45;ctl.maxDistance=neu*1.3;const v=cam.position.clone().sub(ctl.target);if(v.length()<.01||!ab)v.set(-.42,.10,1);cam.position.copy(ctl.target).add(v.setLength(ab?v.length()*neu/ab:neu));ab=neu;cam.updateProjectionMatrix()};
+ const ro=new ResizeObserver(gr);ro.observe($('buehne'));gr();
+ let z0=performance.now();r.setAnimationLoop(z=>{const dt=Math.min(.05,(z-z0)/1000);z0=z;const v=cam.position.clone().sub(ctl.target),s=new T.Spherical().setFromVector3(v);
+  if(dreh)s.theta+=dt*.35;if(ziel!==null){const d=Math.atan2(Math.sin(ziel-s.theta),Math.cos(ziel-s.theta));s.theta+=d*Math.min(1,dt*5);s.phi+=(1.5-s.phi)*Math.min(1,dt*5);if(Math.abs(d)<.002)ziel=null}
+  cam.position.copy(ctl.target).add(v.setFromSpherical(s));ctl.update();r.render(sz,cam)});
+ window.blick=(t,p=1.47)=>{dreh=false;ziel=null;cam.position.copy(ctl.target).add(new T.Vector3().setFromSphericalCoords(ab,p,t))};
+ $('stand').hidden=true;if(NUR)requestAnimationFrame(()=>requestAnimationFrame(()=>parent.postMessage('hoodie-bereit','*')));
+}
+setTimeout(()=>{try{los()}catch(e){console.error(e);$('stand').hidden=false;$('stand').textContent='Die 3D-Ansicht lässt sich auf diesem Gerät nicht anzeigen. Bitte einen aktuellen Browser verwenden.'}},30);
+}</script></body></html>

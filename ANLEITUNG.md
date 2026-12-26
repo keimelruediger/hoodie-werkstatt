@@ -1,7 +1,7 @@
 # Hoodie-Werkstatt: Anleitung für die Spielleitung
 
 ## Einmalig einrichten
-Lade `index.html` auf eine Webseite, die die iPads erreichen (z. B. GitHub Pages oder den Webspace der Schule). Weitere Dateien braucht das Spiel nicht. Öffnest du die Datei nur lokal, funktioniert deine Ansicht, aber die iPads können den Links nicht folgen.
+Lade `index.html` und `hoodie.html` in denselben Ordner auf eine Webseite, die die iPads erreichen (z. B. GitHub Pages oder den Webspace der Schule). `hoodie.html` ist die 3D-Ansicht für die Startseite. Fehlt sie, erscheint dort eine Zeichnung, das Spiel läuft trotzdem. Öffnest du die Datei nur lokal, funktioniert deine Ansicht, aber die iPads können den Links nicht folgen.
 
 ## Ablauf je Periode
 1. **Marktdaten:** Elastizitäten, Kosten, Nachricht oder ein fertiges Ereignis einstellen. Danach nichts mehr an den Kosten ändern, sonst rechnen die Teams mit alten Werten.
@@ -22,4 +22,6 @@ Der Spielstand liegt nur in deinem Browser. Lade am Stundenende unter „Spiel v
 Alle Zahlen sind frei gewählte Modellwerte, keine echten Branchendaten.
 
 ## Technik
+Die 3D-Ansicht entsteht im Ordner `hoodie` mit `node modell.js` und `python3 build.py` (Bibliothek: three.js, MIT-Lizenz). Das Logo gehört der KSM.
+
 `python3 build.py` baut `index.html` neu aus `style.css`, `engine.js`, `app.js` und `qrcode.js` (Kazuhiko Arase, MIT-Lizenz). Tests: `node tests/balance.js`, `node tests/spiel.js 8`.

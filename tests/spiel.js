@@ -1,12 +1,12 @@
 // Spielt ueber die echte Oberflaeche: node tests/spiel.js [Teams]
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const N=+(process.argv[2]||8),OUT=process.argv[3];
-(async()=>{const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(path.join(__dirname,'../index.html')))}).listen(0);const U=`http://localhost:${srv.address().port}/`;
+(async()=>{const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(path.join(__dirname,q.url.startsWith('/hoodie.html')?'../hoodie.html':'../index.html')))}).listen(0);const U=`http://localhost:${srv.address().port}/`;
 const b=await chromium.launch(),L=await b.newContext({viewport:{width:1280,height:800}}),K=await b.newContext({viewport:{width:820,height:1180},hasTouch:true});
 const p=await L.newPage(),k=await K.newPage(),err=[];for(const x of[p,k]){x.on('pageerror',e=>err.push(e.message));x.on('dialog',d=>d.accept())}
 const bild=async(x,n)=>{if(OUT)await x.screenshot({path:`${OUT}/${n}.png`,fullPage:true})};
 const breit=async(x,n)=>{const o=await x.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(o>0)err.push(n+' zu breit '+o)};
-await p.goto(U);await bild(p,'start');await p.selectOption('#anz',String(N));await p.fill('#n0','Fäden & <b>Co');await p.click('#los');let maxl=0;
+await p.goto(U);await p.waitForSelector('.bild.da',{timeout:40000});await p.waitForTimeout(800);await bild(p,'start');await p.selectOption('#anz',String(N));await p.fill('#n0','Fäden & <b>Co');await p.click('#los');let maxl=0;
 for(let r=1;r<=8;r++){await bild(p,'markt'+r);
  if(r===2){await p.selectOption('#sz','0')} if(r===3){await p.fill('#p-ew','4.2');await p.press('#p-ew','Tab');if(await p.evaluate(()=>S.params[2].ew)!==4.2)err.push('ew')}
  if(r===4)await p.selectOption('#sz','2');

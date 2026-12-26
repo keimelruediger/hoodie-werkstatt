@@ -1,4 +1,5 @@
 """Setzt style.css, qrcode.js, engine.js und app.js zu einer einzigen index.html zusammen."""
+import base64
 from pathlib import Path
 h=Path(__file__).parent; r=lambda n:(h/n).read_text(encoding='utf-8')
 (h/'index.html').write_text(f'''<!DOCTYPE html>
@@ -8,6 +9,7 @@ h=Path(__file__).parent; r=lambda n:(h/n).read_text(encoding='utf-8')
 <script>
 {r('qrcode.js')}</script>
 <script>
+const LOGO='data:image/png;base64,{base64.b64encode((h/'logo.png').read_bytes()).decode()}';
 {r('engine.js')}
 {r('app.js')}</script></body></html>
 ''',encoding='utf-8')

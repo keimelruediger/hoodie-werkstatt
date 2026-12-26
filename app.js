@@ -9,7 +9,7 @@ const basis=()=>location.href.split('#')[0];
 function qr(text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();return q.createSvgTag({cellSize:4,margin:16,scalable:true})}
 async function kopiere(t){try{await navigator.clipboard.writeText(t);melde('Kopiert')}catch(e){prompt('Zum Kopieren markieren:',t)}}
 const lies=el=>{const x=parseFloat(String(el.value).replace(',','.'));return Number.isFinite(x)?x:NaN};
-const HOODIE=`<svg viewBox="0 0 400 420" role="img" aria-label="Hoodie mit Aufdruck 12b, Abschluss 2027"><path fill="#fff" d="M137 78 62 118 18 318l56 16 30-112v172h192V222l30 112 56-16-44-200-75-40z"/><path fill="#ead9e0" d="M137 80c-6-50 24-70 63-70s69 20 63 70c-14 34-40 52-63 52s-49-18-63-52z"/><path fill="#6f1034" d="M157 78c-2-32 16-46 43-46s45 14 43 46c-10 22-26 32-43 32s-33-10-43-32z"/><path fill="none" stroke="#6f1034" stroke-width="5" stroke-linecap="round" d="M181 128v52M219 128v44"/><path fill="none" stroke="#d9c3cc" stroke-width="4" d="M136 372l18-68h92l18 68zM104 378h192M22 302l56 16M378 302l-56 16"/><text x="200" y="236" text-anchor="middle" style="font-size:54px;font-weight:800;fill:#a81e50">12b</text><text x="200" y="264" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1f1a1d">Abschluss 2027</text></svg>`;
+const HOODIE=`<svg viewBox="0 0 400 420" role="img" aria-label="Hoodie mit Aufdruck 12b, Abschluss 2027"><path fill="#fff" d="M137 78 62 118 18 318l56 16 30-112v172h192V222l30 112 56-16-44-200-75-40z"/><path fill="#d9e6ee" d="M137 80c-6-50 24-70 63-70s69 20 63 70c-14 34-40 52-63 52s-49-18-63-52z"/><path fill="#00507d" d="M157 78c-2-32 16-46 43-46s45 14 43 46c-10 22-26 32-43 32s-33-10-43-32z"/><path fill="none" stroke="#00507d" stroke-width="5" stroke-linecap="round" d="M181 128v52M219 128v44"/><path fill="none" stroke="#bfd0da" stroke-width="4" d="M136 372l18-68h92l18 68zM104 378h192M22 302l56 16M378 302l-56 16"/><text x="200" y="236" text-anchor="middle" style="font-size:54px;font-weight:800;fill:#0073a8">12b</text><text x="200" y="264" text-anchor="middle" style="font-size:19px;font-weight:700;fill:#1f1a1d">Abschluss 2027</text></svg>`;
 
 /* ---------- gemeinsame Berichte ---------- */
 const zeile=(n,v,c='')=>`<tr class="${c}"><td>${n}</td><td>${v}</td></tr>`;
@@ -18,7 +18,7 @@ function bilanz(r){const kk=Math.max(0,-r.bank),b=Math.max(0,r.bank),u=Math.max(
  return `<div class="zwei" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px 36px"><table><tr><th>Aktiva</th><th></th></tr>${zeile('Maschinen und Ausstattung',eur(r.anlage))}${zeile('Forderungen',eur(r.ford))}${zeile('Bank',eur(b))}${u?zeile('Nicht gedeckter Fehlbetrag',eur(u)):''}${zeile('Bilanzsumme',eur(s),'sum')}</table><table><tr><th>Passiva</th><th></th></tr>${zeile('Eigenkapital',eur(Math.max(0,r.ek)))}${zeile('Darlehen',eur(DARLEHEN))}${zeile('Kontokorrentkredit',eur(kk))}${u?zeile('&nbsp;',''):''}${zeile('Bilanzsumme',eur(DARLEHEN+kk+Math.max(0,r.ek)),'sum')}</table></div>`}
 function liqui(r){return `<table>${zeile('Bankbestand zu Beginn',eur(r.bankAlt))}${zeile('Sofort bezahlte Umsätze',eur(r.einUmsatz))}${zeile('Bezahlte Forderungen der Vorperiode',eur(r.einFord))}${zeile('Auszahlungen (Aufwand ohne Abschreibung)',eur(-r.aus))}${zeile('Bankbestand am Ende',eur(r.bank),'sum')}</table>`}
 function linie(werte,titel){const W=640,H=230,l=78,b=34,min=Math.min(0,...werte),max=Math.max(1,...werte),x=i=>l+(W-l-20)*i/PERIODEN,y=v=>12+(H-b-12)*(max-v)/(max-min);
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${titel}" style="width:100%"><line x1="${l}" x2="${W-20}" y1="${y(0)}" y2="${y(0)}" stroke="#aaa2a6"/><text x="${l-10}" y="${y(max)+5}" text-anchor="end">${zahl(max)}</text>${y(0)-y(max)>20?`<text x="${l-10}" y="${y(0)+5}" text-anchor="end">0</text>`:''}${min<0&&y(min)-y(0)>20?`<text x="${l-10}" y="${y(min)+5}" text-anchor="end">${zahl(min)}</text>`:''}${[...Array(PERIODEN+1)].map((_,i)=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${i?i:'Start'}</text>`).join('')}<polyline fill="none" stroke="#a81e50" stroke-width="4" stroke-linejoin="round" points="${werte.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${werte.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="#a81e50"/>`).join('')}</svg>`}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${titel}" style="width:100%"><line x1="${l}" x2="${W-20}" y1="${y(0)}" y2="${y(0)}" stroke="#a1a8ad"/><text x="${l-10}" y="${y(max)+5}" text-anchor="end">${zahl(max)}</text>${y(0)-y(max)>20?`<text x="${l-10}" y="${y(0)+5}" text-anchor="end">0</text>`:''}${min<0&&y(min)-y(0)>20?`<text x="${l-10}" y="${y(min)+5}" text-anchor="end">${zahl(min)}</text>`:''}${[...Array(PERIODEN+1)].map((_,i)=>`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${i?i:'Start'}</text>`).join('')}<polyline fill="none" stroke="#0073a8" stroke-width="4" stroke-linejoin="round" points="${werte.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${werte.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="#0073a8"/>`).join('')}</svg>`}
 function rangliste(names,ek,ich){const o=names.map((n,i)=>({n,i,g:ek[i]-START.ek})).sort((a,b)=>b.g-a.g),m=Math.max(1,...o.map(x=>Math.abs(x.g)));
  return o.map(x=>{const platz=1+o.filter(y=>Math.round(y.g)>Math.round(x.g)).length;return `<div class="balken ${(ich===undefined?platz===1:x.i===ich)?'erst':''}"><span>${platz}</span><span>${esc(x.n)}</span><i style="width:${Math.max(0,x.g)/m*100}%"></i><span>${eur(x.g)}</span></div>`}).join('')}
 
@@ -55,12 +55,13 @@ const SZEN=[
  ['Zurück zu den Startwerten',null,'']];
 const P=()=>S.params[Math.min(S.periode,PERIODEN)-1];
 function startseite(){
- app.innerHTML=`<div class="start"><div class="bild">${HOODIE}</div><div class="form"><h1>Hoodie-Werkstatt</h1><p>Planspiel für 4 bis 8 Teams. Jedes Team führt acht Perioden lang einen Betrieb, der Hoodies nach Kundenwunsch bedruckt.</p>
+ app.innerHTML=`<div class="start"><div class="bild" id="bild">${HOODIE}</div><div class="form"><img class="logo" src="${LOGO}" alt="Logo der KSM"><h1>Hoodie-Werkstatt</h1><p>Planspiel für 4 bis 8 Teams. Jedes Team führt acht Perioden lang einen Betrieb, der Hoodies nach Kundenwunsch bedruckt.</p>
  <h2>Neues Spiel für die Spielleitung</h2><label for="anz">Anzahl der Teams</label><select id="anz">${[4,5,6,7,8].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select><div class="names" id="names"></div>
  <button class="haupt" id="los">Spiel starten</button>
  <p class="mut kl" style="margin-top:28px">Teams brauchen diese Seite nicht. Sie scannen den QR-Code, den die Spielleitung zeigt.</p>
- <label class="kl" for="auf">Gesichertes Spiel laden<input type="file" id="auf" accept=".json,application/json"></label></div></div>`;
+ <p><a href="hoodie.html">Eigenen Hoodie in 3D gestalten</a></p><label class="kl" for="auf">Gesichertes Spiel laden<input type="file" id="auf" accept=".json,application/json"></label></div></div>`;
  const namen=()=>{const alt=[...document.querySelectorAll('#names input')].map(e=>e.value);$('#names').innerHTML=[...Array(+$('#anz').value)].map((_,i)=>`<label for="n${i}">Team ${i+1}<input id="n${i}" maxlength="16" value="${esc(alt[i]||'Team '+(i+1))}"></label>`).join('')};
+ const fr=document.createElement('iframe');fr.src='hoodie.html#ansicht';fr.title='Drehbarer Hoodie in 3D';$('#bild').append(fr);
  namen();$('#anz').onchange=namen;$('#auf').onchange=laden;
  $('#los').onclick=()=>{const names=[...document.querySelectorAll('#names input')].map((e,i)=>e.value.trim()||'Team '+(i+1));
   if(new Set(names).size<names.length)return melde('Bitte jedem Team einen eigenen Namen geben.');
@@ -72,7 +73,7 @@ async function laden(e){try{const x=JSON.parse(await e.target.files[0].text());i
 function herunter(name,text,typ){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:typ}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function leitung(){
  const ende=S.periode>PERIODEN;if(ende&&(tab==='markt'||tab==='ents'))tab='erg';
- app.innerHTML=`<header class="top"><div class="in"><b>Hoodie-Werkstatt</b><span>${ende?'Spiel beendet':`Periode ${S.periode} von ${PERIODEN}`}</span><nav>${[['markt','Marktdaten',ende],['link','QR-Codes für Teams'],['ents','Entscheidungen',ende],['erg','Ergebnisse'],['spiel','Spiel verwalten']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tab===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
+ app.innerHTML=`<header class="top"><div class="in"><b class="marke"><img src="${LOGO}" alt="KSM">Hoodie-Werkstatt</b><span>${ende?'Spiel beendet':`Periode ${S.periode} von ${PERIODEN}`}</span><nav>${[['markt','Marktdaten',ende],['link','QR-Codes für Teams'],['ents','Entscheidungen',ende],['erg','Ergebnisse'],['spiel','Spiel verwalten']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tab===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;leitung()});
  ({markt:tMarkt,link:tLink,ents:tEnts,erg:tErg,spiel:tSpiel})[tab]();
 }
@@ -87,7 +88,7 @@ function tMarkt(){
  <div class="reihe"><button class="haupt" id="w">Weiter zu den QR-Codes</button></div></div></div>`;
  const kurve=()=>{const n=S.names.length,f=x=>nachfrage({...p,wander:0},[...Array(n)].map((_,i)=>({preis:i?p.ref:x,werb:8000,prod:8000,abs:0,wstock:8000/(1-Math.min(p.nach,90)/100),ruf:1}))).auftraege[0];
   const a=25,b=Math.max(p.max,p.ref+10),pts=[...Array(41)].map((_,i)=>{const x=a+(b-a)*i/40;return[x,f(x)]}),mx=Math.max(1,...pts.map(q=>q[1])),X=x=>54+(x-a)/(b-a)*350,Y=v=>14+200*(1-v/mx),r=f(p.ref),d=f(p.ref*1.1);
-  $('#kurve').innerHTML=`<svg viewBox="0 0 430 262" style="width:100%" role="img" aria-label="Aufträge in Abhängigkeit vom Preis"><line x1="54" x2="404" y1="214" y2="214" stroke="#aaa2a6"/><polyline fill="none" stroke="#a81e50" stroke-width="4" points="${pts.map(q=>X(q[0])+','+Y(q[1])).join(' ')}"/><circle cx="${X(p.ref)}" cy="${Y(r)}" r="6" fill="#1f1a1d"/><text x="${X(p.ref)+10}" y="${Y(r)-8}">${zahl(r)} bei ${eur(p.ref)}</text><text x="48" y="20" text-anchor="end">${zahl(mx)}</text><text x="48" y="219" text-anchor="end">0</text><text x="54" y="236">25 €</text><text x="404" y="236" text-anchor="end">${eur(b)}</text><text x="229" y="256" text-anchor="middle">Preis eines Teams, alle anderen bei ${eur(p.ref)}</text></svg><p><b>Nur dieses Team wird 10 % teurer:</b> ${r?zahl((d/r-1)*100,1):0} % Aufträge.</p>`};
+  $('#kurve').innerHTML=`<svg viewBox="0 0 430 262" style="width:100%" role="img" aria-label="Aufträge in Abhängigkeit vom Preis"><line x1="54" x2="404" y1="214" y2="214" stroke="#a1a8ad"/><polyline fill="none" stroke="#0073a8" stroke-width="4" points="${pts.map(q=>X(q[0])+','+Y(q[1])).join(' ')}"/><circle cx="${X(p.ref)}" cy="${Y(r)}" r="6" fill="#1f1a1d"/><text x="${X(p.ref)+10}" y="${Y(r)-8}">${zahl(r)} bei ${eur(p.ref)}</text><text x="48" y="20" text-anchor="end">${zahl(mx)}</text><text x="48" y="219" text-anchor="end">0</text><text x="54" y="236">25 €</text><text x="404" y="236" text-anchor="end">${eur(b)}</text><text x="229" y="256" text-anchor="middle">Preis eines Teams, alle anderen bei ${eur(p.ref)}</text></svg><p><b>Nur dieses Team wird 10 % teurer:</b> ${r?zahl((d/r-1)*100,1):0} % Aufträge.</p>`};
  kurve();
  document.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=lies(e);if(isNaN(v)){e.value=p[k];return}
   let x=clamp(v,+e.min,+e.max);x=['vol','kap'].includes(k)?Math.round(x):Math.round(x*100)/100;
@@ -153,7 +154,7 @@ function tSpiel(){
 let T,tt;
 function team(){
  const ende=T.periode>PERIODEN,L=T.res.length;if(!tt)tt=L?'erg':'ent';if(ende&&tt==='ent')tt='erg';
- app.innerHTML=`<header class="top"><div class="in"><b>${esc(T.names[T.team])}</b><span>${ende?'Spiel beendet':`Periode ${T.periode} von ${PERIODEN}`}</span><nav>${[['erg',L?`Ergebnis Periode ${L}`:'',!L],['ent','Entscheidung',ende],['verlauf','Verlauf',!L],['regeln','Spielregeln']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tt===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
+ app.innerHTML=`<header class="top"><div class="in"><b class="marke"><img src="${LOGO}" alt="KSM">${esc(T.names[T.team])}</b><span>${ende?'Spiel beendet':`Periode ${T.periode} von ${PERIODEN}`}</span><nav>${[['erg',L?`Ergebnis Periode ${L}`:'',!L],['ent','Entscheidung',ende],['verlauf','Verlauf',!L],['regeln','Spielregeln']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tt===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tt=b.dataset.t;team();scrollTo(0,0)});
  ({erg:kErg,ent:kEnt,verlauf:kVerlauf,regeln:kRegeln})[tt]();
 }
@@ -219,4 +220,6 @@ function weg(){
 }
 addEventListener('hashchange',()=>{if(location.hash)weg()});
 addEventListener('storage',e=>{if(e.key===KEY&&!T){S=lade(KEY);S?leitung():startseite()}});
+/* Zeichnung bleibt stehen, bis die 3D-Ansicht wirklich laeuft */
+addEventListener('message',e=>{const b=$('#bild');if(e.data==='hoodie-bereit'&&b&&e.source===b.querySelector('iframe').contentWindow)b.classList.add('da')});
 weg();
