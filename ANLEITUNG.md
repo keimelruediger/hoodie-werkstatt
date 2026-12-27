@@ -6,25 +6,14 @@ Lade `index.html` und `hoodie.html` in denselben Ordner auf eine Webseite, die d
 ## Ablauf je Periode
 1. **Marktdaten:** Elastizitäten, Kosten, Nachricht oder ein fertiges Ereignis einstellen. Danach nichts mehr an den Kosten ändern, sonst rechnen die Teams mit alten Werten.
 2. **QR-Codes für Teams:** Jedes Team scannt seinen Code mit der Kamera-App. Alternativ „Link kopieren“ und einzeln verschicken.
-3. Die Teams entscheiden über Preis, Werbung, Absatzmenge und Produktionsmenge und tippen auf „Entscheidung festlegen“. Ist die Übertragung eingeschaltet, kommen die Werte automatisch an, sonst erhalten sie einen Abgabecode.
-4. **Entscheidungen:** Hier siehst du, wer abgegeben hat. Die Übersicht kann am Beamer stehen, die Werte sind eingeklappt. Klappt das Senden nicht, tippst du dort den Ersatzcode des Teams ein.
+3. Die Teams entscheiden über Preis, Werbung, Absatzmenge und Produktionsmenge und tippen auf „Entscheidung festlegen“. Ihr iPad zeigt dann einen QR-Code und eine vierstellige Prüfzahl.
+4. **Entscheidungen:** Tippe auf „QR-Codes der Teams scannen“ und halte die Kamera nacheinander auf die iPads. Safari fragt beim ersten Mal nach der Kamera. Steht bei dir dieselbe Prüfzahl wie beim Team, ist die aktuelle Entscheidung angekommen. Ohne Kamera trägst du die vier Zahlen von Hand ein (unten ausklappen, nicht am Beamer zeigen).
 5. **Ergebnisse:** Periode auswerten und Rangliste zeigen. Die Einzelwerte darunter sind für dich gedacht.
 
-Der Spielstand liegt nur in deinem Browser. Lade am Stundenende unter „Spiel verwalten“ eine Sicherung herunter.
-
-## Automatische Übertragung (zurzeit ausgeschaltet)
-Der Dienst ntfy.sh nimmt aus fremden Webseiten keine Nachrichten an. Bis ein anderer Dienst eingetragen ist, geben die Teams einen Code ab und scannen jede Periode neu.
-
-- Die Teams scannen nur in Periode 1. Danach tippst du unter „QR-Codes für Teams“ auf „An alle Teams senden“, die Seiten der Teams aktualisieren sich von selbst. Änderst du später noch Marktdaten, sende erneut.
-- Alles läuft verschlüsselt über den öffentlichen Dienst ntfy.sh. Der Schlüssel steht nur im QR-Code des Teams und in deinem Spielstand. Der Dienst sieht wie jede Webseite die Internetadresse des Anschlusses.
-- Nachrichten bleiben einige Stunden abrufbar (Voreinstellung: 12). Danach hilft erneutes Senden oder der QR-Code.
-- ntfy.sh erlaubt 250 Nachrichten pro Tag und Internetanschluss. Ein ganzes Spiel mit 8 Teams braucht rund 130.
-- Ohne Haken beim Spielstart (oder später unter „Spiel verwalten“) arbeitet das Spiel nur mit Codes. Nach dem Umschalten müssen alle Teams neu scannen.
-- Ein eigener ntfy-Server lässt sich in `netz.js` bei `SERVER` eintragen.
-
 ## Spielleitung am iPad
-- Öffne die Seite in Safari und bleibe im selben Browser, der Spielstand liegt nur dort.
-- „Sicherung speichern“ öffnet das Teilen-Menü. Wähle „In Dateien sichern“. Unter „Spiel verwalten“ lädst du die Datei wieder, auch auf einem anderen Gerät.
+- Bleibe im selben Browser, der Spielstand liegt nur dort.
+- „Sicherung speichern“ öffnet das Teilen-Menü. Wähle OneDrive oder „In Dateien sichern“ und dort OneDrive. Fehlt OneDrive in der Dateien-App, installiere die OneDrive-App, melde dich an und schalte OneDrive in „Dateien“ über das Menü mit den drei Punkten („Bearbeiten“) ein.
+- Zum Weiterspielen wählst du unter „Spiel verwalten“ oder auf der Startseite bei „Sicherung laden“ die Datei aus OneDrive. Das geht auch auf einem anderen Gerät, zum Beispiel am PC.
 - Safari kann Spielstände löschen, wenn du die Seite länger als eine Woche nicht öffnest. Sichere deshalb nach jeder Stunde, vor allem vor den Ferien.
 
 ## So rechnet das Spiel
@@ -39,4 +28,4 @@ Alle Zahlen sind frei gewählte Modellwerte, keine echten Branchendaten.
 ## Technik
 Die 3D-Ansicht entsteht im Ordner `hoodie` mit `node modell.js` und `python3 build.py` (Bibliothek: three.js, MIT-Lizenz). Das Logo gehört der KSM.
 
-`python3 build.py` baut `index.html` neu aus `style.css`, `engine.js`, `netz.js`, `app.js` und `qrcode.js` (Kazuhiko Arase, MIT-Lizenz). Tests: `node tests/balance.js`, `node tests/spiel.js 8`, `node tests/netz.js /pfad/zu/ntfy`.
+`python3 build.py` baut `index.html` neu aus `style.css`, `engine.js`, `app.js`, `qrcode.js` (Kazuhiko Arase, MIT-Lizenz) und `jsqr.js` (jsQR, Apache-Lizenz 2.0). Tests: `node tests/balance.js`, `node tests/spiel.js 8`, `node tests/sicherung.js`, `node tests/kamera.js` (braucht ffmpeg).

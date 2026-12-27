@@ -23,7 +23,7 @@ function rangliste(names,ek,ich){const o=names.map((n,i)=>({n,i,g:ek[i]-START.ek
  return o.map(x=>{const platz=1+o.filter(y=>Math.round(y.g)>Math.round(x.g)).length;return `<div class="balken ${(ich===undefined?platz===1:x.i===ich)?'erst':''}"><span>${platz}</span><span>${esc(x.n)}</span><i style="width:${Math.max(0,x.g)/m*100}%"></i><span>${eur(x.g)}</span></div>`}).join('')}
 
 /* ---------- Spielleitung ---------- */
-const KEY='hoodie-spiel';let S=lade(KEY);if(S&&!NETZ)S.netz=null;let tab='markt',wahl=0;
+const KEY='hoodie-spiel';let S=lade(KEY),tab='markt',wahl=0;
 const sichern=()=>{if(!speicher(KEY,S))melde('Speichern im Browser nicht möglich. Bitte regelmäßig eine Sicherung herunterladen.')};
 const GRUPPEN=[['Nachfrage',[
  ['vol','Marktvolumen je Team','Aufträge pro Team beim üblichen Preis',"Stk.",100,100,20000],
@@ -54,45 +54,56 @@ const SZEN=[
  ['Kaufzurückhaltung',{volF:.75},'Vereine und Klassen halten ihr Geld zusammen. Die Marktforschung rechnet mit weniger Aufträgen.'],
  ['Zurück zu den Startwerten',null,'']];
 const P=()=>S.params[Math.min(S.periode,PERIODEN)-1];
-const neuesNetz=n=>({g:[...Array(n)].map(()=>zufall(16)),last:null});
-/* eine Entscheidung ist eingetroffen: speichern, Ansicht auffrischen, laufende Eingaben behalten */
-function empfang(i,code,id){
- S.netz.last=id;const c=code&&codeEin(code);let t=null;
- if(c&&c.team===i&&c.per===S.periode){const alt=JSON.stringify(S.ents[S.periode-1][i]),r=annahme(code);if(!r[0]||alt!==JSON.stringify(S.ents[S.periode-1][i]))t=r[1]}
- else if(c&&c.team===i&&c.id===S.id&&c.per===S.periode-1&&JSON.stringify(c.d)!==JSON.stringify(S.ents[c.per-1][i]))t=`${S.names[i]} hat zu spät für Periode ${c.per} gesendet. Der Wert zählt nicht.`;
- sichern();if(!t)return;melde(t);if(tab!=='ents'||!$('#m'))return;
- const f=document.activeElement,wer=f&&f.id?'#'+f.id:f&&f.dataset&&f.dataset.z?`[data-z="${f.dataset.z}"][data-f="${f.dataset.f}"]`:null,cod=$('#c').value,auf=$('#hand')&&$('#hand').open,w=[...document.querySelectorAll('[data-z]')].filter(x=>+x.dataset.z!==i).map(x=>[x.dataset.z,x.dataset.f,x.value]);
- tEnts();$('#c').value=cod;if($('#hand'))$('#hand').open=auf;w.forEach(([z,k,v])=>$(`[data-z="${z}"][data-f="${k}"]`).value=v);if(wer&&$(wer))$(wer).focus();
-}
-const netzText=()=>netzOk?'Verbunden. Entscheidungen erscheinen hier von selbst.':'Keine Verbindung zum Übertragungsdienst. Ein neuer Versuch läuft, die Codes funktionieren weiterhin.';
-const netzAn=()=>S.netz&&S.periode<=PERIODEN?hoere(S.netz.g,'kanal',()=>S.netz&&S.netz.last,empfang,()=>{const e=$('#netz');if(e)e.textContent=netzText()}):netzEnde();
 function startseite(){
- netzEnde();wach(false);
+ wach(false);
  app.innerHTML=`<div class="start"><div class="bild" id="bild">${HOODIE}</div><div class="form"><img class="logo" src="${LOGO}" alt="Logo der KSM"><h1>Hoodie-Werkstatt</h1><p>Planspiel für 4 bis 8 Teams. Jedes Team führt acht Perioden lang einen Betrieb, der Hoodies nach Kundenwunsch bedruckt.</p>
  <h2>Neues Spiel für die Spielleitung</h2><label for="anz">Anzahl der Teams</label><select id="anz">${[4,5,6,7,8].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select><div class="names" id="names"></div>
- ${NETZ?`<label class="hak" for="auto"><input type="checkbox" id="auto" checked><span>Automatisch übertragen<small>Entscheidungen kommen zu dir, Auswertungen gehen zurück an die Teams, beides verschlüsselt über den Internetdienst ntfy.sh. Ohne Haken gebt ihr Codes weiter.</small></span></label>`:''}
  <button class="haupt" id="los">Spiel starten</button>
  <p class="mut kl" style="margin-top:28px">Teams brauchen diese Seite nicht. Sie scannen den QR-Code, den die Spielleitung zeigt.</p>
- <p><a href="hoodie.html">Eigenen Hoodie in 3D gestalten</a></p><label class="kl" for="auf">Gesichertes Spiel laden<input type="file" id="auf" accept=".json,application/json"></label></div></div>`;
+ <p><a href="hoodie.html">Eigenen Hoodie in 3D gestalten</a></p><label class="kl" for="auf">Gesichertes Spiel laden<input type="file" id="auf" ${IPAD?'':'accept=".json,application/json"'}></label></div></div>`;
  const namen=()=>{const alt=[...document.querySelectorAll('#names input')].map(e=>e.value);$('#names').innerHTML=[...Array(+$('#anz').value)].map((_,i)=>`<label for="n${i}">Team ${i+1}<input id="n${i}" maxlength="16" value="${esc(alt[i]||'Team '+(i+1))}"></label>`).join('')};
  const fr=document.createElement('iframe');fr.src='hoodie.html#ansicht';fr.title='Drehbarer Hoodie in 3D';$('#bild').append(fr);
  namen();$('#anz').onchange=namen;$('#auf').onchange=laden;
  $('#los').onclick=()=>{const names=[...document.querySelectorAll('#names input')].map((e,i)=>e.value.trim()||'Team '+(i+1));
   if(new Set(names).size<names.length)return melde('Bitte jedem Team einen eigenen Namen geben.');
-  S={v:1,id:crypto.getRandomValues(new Uint16Array(1))[0]%1024,names,periode:1,params:[{...STD,vol:SAISON[0]}],news:['Willkommen am Markt! Abschlussklassen und Vereine suchen Hoodies mit eigenem Motiv.'],ents:[{}],res:[],netz:NETZ&&$('#auto').checked?neuesNetz(names.length):null};
-  tab='markt';wahl=0;sichern();netzAn();leitung();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})};
+  S={v:1,id:crypto.getRandomValues(new Uint16Array(1))[0]%1024,names,periode:1,params:[{...STD,vol:SAISON[0]}],news:['Willkommen am Markt! Abschlussklassen und Vereine suchen Hoodies mit eigenem Motiv.'],ents:[{}],res:[]};
+  tab='markt';wahl=0;sichern();leitung();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})};
 }
 async function laden(e){try{const x=JSON.parse(await e.target.files[0].text());if(x.v!==1||!Array.isArray(x.names)||x.names.length<4||x.names.length>8||!(x.periode>=1&&x.periode<=PERIODEN+1)||x.res.length!==x.periode-1||x.params.length<Math.min(x.periode,PERIODEN))throw 0;
- if(S&&!confirm('Das laufende Spiel auf diesem Gerät wird ersetzt. Fortfahren?'))return;S=x;S.names=S.names.map(n=>String(n).slice(0,16));if(!NETZ||!S.netz||!Array.isArray(S.netz.g)||S.netz.g.length!==S.names.length)S.netz=null;sichern();netzAn();leitung()}catch(err){melde('Diese Datei ist keine gültige Sicherung.')}}
+ if(S&&!confirm('Das laufende Spiel auf diesem Gerät wird ersetzt. Fortfahren?'))return;S=x;S.names=S.names.map(n=>String(n).slice(0,16));sichern();leitung()}catch(err){melde('Diese Datei ist keine gültige Sicherung.')}}
 const IPAD=navigator.maxTouchPoints>1&&/iPad|iPhone|Macintosh/.test(navigator.userAgent);
-/* am iPad oeffnet sich das Teilen-Menue ("In Dateien sichern"), sonst normaler Download */
+/* iPad: Teilen-Menue (OneDrive, Dateien). Edge und Chrome: Speichern-Dialog mit Ordnerwahl. Sonst Download */
 async function herunter(name,text,typ){
  if(IPAD&&navigator.canShare){const f=new File([text],name,{type:typ});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+ if(!IPAD&&window.showSaveFilePicker)try{const h=await showSaveFilePicker({suggestedName:name}),w=await h.createWritable();await w.write(text);await w.close();return true}catch(e){if(e.name==='AbortError')return false}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:typ}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 const gesichert=()=>S.sich===S.periode;
 async function sicherung(){const spiel=S,per=S.periode;if(await herunter(`hoodie-werkstatt-${per>PERIODEN?'ende':'periode-'+per}.json`,JSON.stringify(S),'application/json')&&S===spiel){S.sich=per;sichern();leitung()}}
+/* Bildschirm anlassen, solange QR-Codes gezeigt oder gescannt werden */
+let wachSperre=null,wachSoll=false;
+async function wach(an){wachSoll=an;if(!an){if(wachSperre)wachSperre.release().catch(()=>{});wachSperre=null;return}
+ if(wachSperre&&!wachSperre.released||!navigator.wakeLock||document.hidden)return;try{const w=await navigator.wakeLock.request('screen');if(wachSoll)wachSperre=w;else w.release()}catch(e){}}
+/* Abgaben mit der Kamera einlesen */
+let kamera=null;
+function kamAus(){const k=kamera;kamera=null;if(k&&k.strom)k.strom.getTracks().forEach(t=>t.stop());if($('#kam'))$('#kam').hidden=true;if($('#scan'))$('#scan').hidden=false}
+async function kamAn(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return melde('Dieser Browser gibt die Kamera nicht frei. Trage die Werte bitte von Hand ein.');
+ kamAus();const k=kamera={strom:null,letzter:'',t:0};let strom;
+ try{strom=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}})}
+ catch(e){if(kamera===k)kamera=null;return melde(e.name==='NotAllowedError'?'Die Kamera ist gesperrt. Erlaube sie in Safari für diese Seite oder trage die Werte von Hand ein.':'Keine Kamera gefunden. Trage die Werte bitte von Hand ein.')}
+ if(kamera!==k||!$('#kam'))return strom.getTracks().forEach(t=>t.stop());
+ k.strom=strom;const v=$('#kam video'),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+ $('#kam').hidden=false;$('#scan').hidden=true;v.srcObject=strom;v.play().catch(()=>{});
+ const lauf=()=>{if(kamera!==k)return;
+  if(v.videoWidth){const f=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*f);c.height=Math.round(v.videoHeight*f);x.drawImage(v,0,0,c.width,c.height);
+   const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'}),t=q&&q.data;
+   // derselbe Code zaehlt erst nach 5 s erneut, damit die Meldung nicht flackert
+   if(t&&(t!==k.letzter||Date.now()-k.t>5000)){k.letzter=t;k.t=Date.now();const h=t.indexOf('#a=');
+    if(h<0)$('#kamt').textContent='Das ist kein Abgabe-Code. Das Team muss zuerst auf „Entscheidung festlegen“ tippen.';
+    else{const[ok,m]=annahme(t.slice(h+3));$('#kamt').textContent=m;if(ok){standAuf();if(S.names.every((_,i)=>S.ents[S.periode-1][i])){kamAus();melde('Alle Teams haben abgegeben.');$('#calc').scrollIntoView({block:'center'})}}}}}
+  setTimeout(lauf,120)};lauf()}
 function leitung(){
- wach(tab==='link'||tab==='ents');
+ kamAus();wach(tab==='link'||tab==='ents');
  const ende=S.periode>PERIODEN;if(ende&&(tab==='markt'||tab==='ents'))tab='erg';
  app.innerHTML=`<header class="top"><div class="in"><b class="marke"><img src="${LOGO}" alt="KSM">Hoodie-Werkstatt</b><span>${ende?'Spiel beendet':`Periode ${S.periode} von ${PERIODEN}`}</span><nav>${[['markt','Marktdaten',ende],['link','QR-Codes für Teams'],['ents','Entscheidungen',ende],['erg','Ergebnisse'],['spiel','Spiel verwalten']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tab===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;leitung()});
@@ -120,23 +131,12 @@ function tMarkt(){
   S.news[S.periode-1]=s[2];sichern();tMarkt();melde('Übernommen: '+s[0])};
  $('#w').onclick=()=>{tab='link';leitung()};
 }
-/* Auswertung und neue Periode an alle Teams schicken */
-let post=null; // {fuer:Stand der Links, ok:[true|false|null]}
-const links=()=>S.names.map((_,i)=>linkAus(S,i));
-async function anTeams(nur){
- const l=links(),fuer=l.join(),g=S.netz.g;if(!post||post.fuer!==fuer)post={fuer,ok:[]};const p=post;p.laeuft=true;
- l.forEach((_,i)=>{if(!nur||p.ok[i]===false)p.ok[i]=null});tLink();
- await Promise.all(l.map(async(x,i)=>{if(p.ok[i]!==null)return;p.ok[i]=await sende(g[i],x,'post').catch(()=>false);if(post===p&&tab==='link'&&$('#post')&&S)$('#post').innerHTML=postText()}));
- p.laeuft=false;if(post===p&&tab==='link'&&$('#post')&&S)tLink()}
-function postText(){const p=post&&post.fuer===links().join()?post:null;if(!p)return'';const da=p.ok.filter(x=>x===true).length,f=S.names.filter((_,i)=>p.ok[i]===false);
- return f.length?`<b>Nicht gesendet: ${esc(f.join(', '))}.</b> Lass diese Teams den QR-Code scannen oder versuche es noch einmal.`:da===S.names.length?'<b>An alle Teams gesendet.</b> Die Seiten der Teams aktualisieren sich von selbst.':`${da} von ${S.names.length} gesendet`}
 function tLink(){
- const auto=S.netz&&NETZ&&S.periode>1,akt=auto&&post&&post.fuer===links().join()?post:null,fehl=akt&&akt.ok.includes(false);
  const ende=S.periode>PERIODEN,url=basis()+'#t='+linkAus(S,wahl);
- $('#m').innerHTML=`${auto?`<section class="post"><h1>${ende?'Abschlussberichte verteilen':'Periode '+S.periode+' an die Teams geben'}</h1><div class="reihe"><button class="haupt" id="send" ${akt&&akt.laeuft?'disabled':''}>${fehl?'Noch einmal versuchen':akt?'Erneut an alle senden':'An alle Teams senden'}</button>${ende?'':'<button id="w">Weiter zu den Entscheidungen</button>'}</div><p id="post" role="status">${postText()}</p></section>`:''}<div class="zwei qrz"><div><h${auto?2:1}>${auto?'QR-Code für ':ende?'Abschlussbericht für ':'Periode '+S.periode+' für '}${esc(S.names[wahl])}</h${auto?2:1}>${auto?'<p>Nur nötig, wenn ein Team die Seite geschlossen hat oder das Gerät wechselt.</p>':`<p>Das Team scannt den Code mit der Kamera-App des iPads. ${S.periode>1?'Er enthält nur die eigenen Ergebnisse und die Marktübersicht.':S.netz?'Das ist nur einmal nötig, danach läuft alles automatisch. Die Teams lassen die Seite geöffnet.':''}</p>`}<div class="teams">${S.names.map((n,i)=>`<button data-i="${i}" aria-pressed="${i===wahl}">${esc(n)}</button>`).join('')}</div>
- <div class="reihe"><button id="kop">Link kopieren</button>${ende||auto?'':'<button id="w">Weiter zu den Entscheidungen</button>'}</div></div><div class="qr">${location.protocol==='file:'?'<p class="warn">Die Datei ist nur lokal geöffnet. Damit iPads den Link öffnen können, muss sie auf einer Webseite liegen, siehe Anleitung.</p>':''}${qr(url)}</div></div>`;
+ $('#m').innerHTML=`<div class="zwei" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)"><div><h1>${ende?'Abschlussbericht':'Periode '+S.periode} für ${esc(S.names[wahl])}</h1><p>Das Team scannt den Code mit der Kamera-App des iPads. ${S.periode>1?'Er enthält nur die eigenen Ergebnisse und die Marktübersicht.':''}</p><div class="teams">${S.names.map((n,i)=>`<button data-i="${i}" aria-pressed="${i===wahl}">${esc(n)}</button>`).join('')}</div>
+ <div class="reihe"><button id="kop">Link kopieren</button>${ende?'':'<button id="w">Weiter zu den Entscheidungen</button>'}</div></div><div class="qr">${location.protocol==='file:'?'<p class="warn">Die Datei ist nur lokal geöffnet. Damit iPads den Link öffnen können, muss sie auf einer Webseite liegen, siehe Anleitung.</p>':''}${qr(url)}</div></div>`;
  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{wahl=+b.dataset.i;tLink()});
- if(auto)$('#send').onclick=()=>anTeams(!!fehl);$('#kop').onclick=()=>kopiere(url);if(!ende)$('#w').onclick=()=>{tab='ents';leitung()};
+ $('#kop').onclick=()=>kopiere(url);if(!ende)$('#w').onclick=()=>{tab='ents';leitung()};
 }
 /* prueft und speichert einen Abgabecode; liefert Meldung */
 function annahme(t){const c=codeEin(t);if(!c)return[false,'Der Code stimmt nicht. Bitte noch einmal vergleichen.'];
@@ -145,24 +145,31 @@ function annahme(t){const c=codeEin(t);if(!c)return[false,'Der Code stimmt nicht
  if(!S.names[c.team])return[false,'Dieses Team gibt es nicht.'];
  const d=c.d;if(!gueltig(d,P()))return[false,'Der Code enthält Werte außerhalb des erlaubten Bereichs.'];
  const alt=S.ents[S.periode-1][c.team];S.ents[S.periode-1][c.team]=d;sichern();return[true,`${S.names[c.team]}: Entscheidung ${alt?'ersetzt':'gespeichert'}.`]}
+const pruefzahl=(id,team,per,d)=>{let h=2166136261;for(const c of[id,team,per,Math.round(d.preis*10),d.werb,d.abs,d.prod].join('|'))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return String(((h^h>>>15)>>>0)%1e4).padStart(4,'0')};
 const gueltig=(d,p)=>d.preis>=LIM.preis[0]&&d.preis<=LIM.preis[1]&&d.werb>=0&&d.werb<=LIM.werb[1]&&d.prod>=0&&d.prod<=p.kap&&d.abs>=0&&d.abs<=LIM.abs[1];
-function tEnts(){
+const NAM={preis:'Preis in €',werb:'Werbung in €',abs:'Absatz geplant',prod:'Produktion geplant'};
+function standAuf(){ // Uebersicht ohne Neuaufbau auffrischen, die Kamera laeuft weiter
  const E=S.ents[S.periode-1],n=S.names.length,da=S.names.filter((_,i)=>E[i]).length;
- const hand=`<form id="cf" class="reihe" style="align-items:end"><label for="c" style="flex:1 1 320px;max-width:520px">Abgabecode eingeben<input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX" style="font-size:24px"></label><button>Übernehmen</button></form>
- <p class="mut kl">Läuft die Spielleitung auf einem iPad oder Handy, kannst du stattdessen den QR-Code des Teams mit der Kamera-App scannen. Du kannst Werte auch direkt in die Tabelle eintragen.</p>
- <div class="scroll"><table style="min-width:760px"><tr><th>Team</th><th>Preis in €</th><th>Werbung in €</th><th>Produktion geplant</th><th>Absatz geplant</th><th></th></tr>${S.names.map((x,i)=>`<tr><td><b>${esc(x)}</b></td>${['preis','werb','prod','abs'].map(k=>`<td><input data-z="${i}" data-f="${k}" type="number" step="any" inputmode="decimal" aria-label="${esc(x)} ${k}" value="${E[i]?E[i][k]:''}" style="width:120px;text-align:right"></td>`).join('')}<td>${E[i]?'abgegeben':S.periode>1?`<button data-v="${i}">Vorperiode übernehmen</button>`:'fehlt'}</td></tr>`).join('')}</table></div>`;
- $('#m').innerHTML=`<h1>${da} von ${n} Teams haben abgegeben</h1>${S.netz?`<div class="reihe" style="margin-top:0"><span id="netz" role="status">${netzText()}</span><button id="hol">Jetzt abrufen</button></div><table class="stand">${S.names.map((x,i)=>`<tr><td>${esc(x)}</td><td>${E[i]?'<b>abgegeben</b>':'wartet noch'}</td></tr>`).join('')}</table>`:hand}
- <div class="reihe"><button class="haupt" id="calc" ${da<n?'disabled':''}>Periode ${S.periode} auswerten</button></div>${S.netz?`<details id="hand"><summary>Werte ansehen, Code eingeben oder von Hand eintragen</summary>${hand}</details>`:''}`;
- if($('#hol'))$('#hol').onclick=async()=>{try{await netzHole();melde('Abgerufen. Alle gesendeten Entscheidungen sind da.')}catch(e){melde('Der Übertragungsdienst ist nicht erreichbar.')}};
- $('#cf').onsubmit=e=>{e.preventDefault();const[ok,t]=annahme($('#c').value);melde(t);if(ok){const o=$('#hand')&&$('#hand').open;tEnts();if($('#hand'))$('#hand').open=o;$('#c').focus()}};
+ $('#zahl').textContent=`${da} von ${n} Teams haben abgegeben`;$('#calc').disabled=da<n;$('#kan').className=da<n?'haupt':'';
+ $('#stand').innerHTML='<tr><th>Team</th><th>Prüfzahl</th></tr>'+S.names.map((x,i)=>`<tr><td>${esc(x)}</td><td>${E[i]?`<b>${pruefzahl(S.id,i,S.periode,E[i])}</b>`:'<span class="mut">fehlt noch</span>'}</td></tr>`).join('');
+ document.querySelectorAll('[data-z]').forEach(e=>{const d=E[e.dataset.z];if(d&&e!==document.activeElement)e.value=d[e.dataset.f]})}
+function tEnts(){
+ const E=S.ents[S.periode-1],offen=$('#hand')&&$('#hand').open;kamAus();
+ $('#m').innerHTML=`<h1 id="zahl"></h1>
+ <div id="kam" hidden><video playsinline muted></video><div><p id="kamt" role="status">Halte die Kamera auf den QR-Code eines Teams. Danach gleich zum nächsten.</p><button id="kaus">Kamera beenden</button></div></div>
+ <div class="reihe" id="scan"><button id="kan">QR-Codes der Teams scannen</button></div>
+ <table class="stand" id="stand"></table><p class="mut kl">Zeigt das Team dieselbe Prüfzahl, ist seine aktuelle Entscheidung bei dir. Ändert es etwas, scanne noch einmal.</p>
+ <div class="reihe"><button class="haupt" id="calc">Periode ${S.periode} auswerten</button></div>
+ <details id="hand" ${offen?'open':''}><summary>Werte ansehen oder von Hand eintragen</summary><p class="mut kl">Klappt das Scannen nicht, tippe die vier Zahlen vom iPad des Teams ab.</p><div class="scroll"><table style="min-width:760px"><tr><th>Team</th>${Object.values(NAM).map(x=>`<th>${x}</th>`).join('')}<th></th></tr>${S.names.map((x,i)=>`<tr><td><b>${esc(x)}</b></td>${Object.keys(NAM).map(k=>`<td><input data-z="${i}" data-f="${k}" type="number" step="any" inputmode="decimal" aria-label="${esc(x)}, ${NAM[k]}" value="${E[i]?E[i][k]:''}" style="width:120px;text-align:right"></td>`).join('')}<td>${!E[i]&&S.periode>1?`<button data-v="${i}">Vorperiode übernehmen</button>`:''}</td></tr>`).join('')}</table></div></details>`;
+ standAuf();$('#kan').onclick=kamAn;$('#kaus').onclick=kamAus;
  document.querySelectorAll('[data-z]').forEach(e=>e.onchange=()=>{const i=e.dataset.z,d={};let voll=true;
   document.querySelectorAll(`[data-z="${i}"]`).forEach(x=>{const v=lies(x),k=x.dataset.f;if(isNaN(v)){voll=false;return}
    const o=k==='prod'?P().kap:LIM[k][1];d[k]=clamp(v,LIM[k][0],o);d[k]=k==='preis'?Math.round(d[k]*10)/10:k==='werb'?Math.round(d[k]/100)*100:Math.round(d[k]);if(d[k]!==v){x.value=d[k];melde('Wert auf den zulässigen Bereich angepasst.')}});
-  if(voll)E[i]=d;else delete E[i];sichern();if(voll){const a=document.activeElement;const z=a&&a.dataset?[a.dataset.z,a.dataset.f]:[],o=$('#hand')&&$('#hand').open;tEnts();if($('#hand'))$('#hand').open=o;const f=z[0]&&$(`[data-z="${z[0]}"][data-f="${z[1]}"]`);if(f)f.focus()}else{$('#calc').disabled=true}});
+  if(voll)E[i]=d;else delete E[i];sichern();if(voll){const a=document.activeElement;const z=a&&a.dataset?[a.dataset.z,a.dataset.f]:[];tEnts();const f=z[0]&&$(`[data-z="${z[0]}"][data-f="${z[1]}"]`);if(f)f.focus()}else{$('#calc').disabled=true}});
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=b.dataset.v,d={...S.ents[S.periode-2][i]};d.prod=Math.min(d.prod,P().kap);E[i]=d;sichern();tEnts()});
  $('#calc').onclick=()=>{const k=S.periode-1;S.ents[k]=S.names.map((_,i)=>S.ents[k][i]);S.res[k]=spieleRunde(P(),S.ents[k],k?S.res[k-1]:S.names.map(()=>null));S.periode++;
   if(S.periode<=PERIODEN){S.params[k+1]={...S.params[k],vol:SAISON[k+1]};S.news[k+1]='';S.ents[k+1]={}}
-  sichern();if(S.periode>PERIODEN)netzEnde();tab='erg';leitung();scrollTo(0,0)};
+  sichern();tab='erg';leitung();scrollTo(0,0)};
 }
 function tErg(){
  const L=S.res.length;if(!L){$('#m').innerHTML='<h1>Noch keine Ergebnisse</h1><p>Sobald alle Teams abgegeben haben und du Periode 1 auswertest, steht hier die Rangliste.</p>';return}
@@ -176,23 +183,16 @@ function tErg(){
  $('#w').onclick=()=>{tab=L<PERIODEN?'markt':'link';leitung();scrollTo(0,0)};
 }
 function tSpiel(){
- $('#m').innerHTML=`<h1>Spiel verwalten</h1><p>Der Spielstand liegt nur auf diesem Gerät in diesem Browser. Speichere nach jeder Stunde eine Sicherung. ${gesichert()?'Dieser Stand ist gesichert.':'<b>Der aktuelle Stand ist noch nicht gesichert.</b>'}</p>${IPAD&&!navigator.standalone?'<p>Safari kann den Spielstand löschen, wenn du die Seite länger als eine Woche nicht öffnest. Mit der Sicherung holst du ihn zurück.</p>':''}<div class="reihe"><button class="haupt" id="si">Sicherung speichern</button><button id="csv" ${S.res.length?'':'disabled'}>Ergebnisse für Excel</button></div><label for="auf" style="max-width:420px">Sicherung laden<input type="file" id="auf" accept=".json,application/json"></label>
- <h3>Auswertung zurücknehmen</h3><p>Setzt das Spiel auf den Stand vor der letzten Auswertung. Die Entscheidungen bleiben erhalten.</p><button id="zu" ${S.res.length?'':'disabled'}>Letzte Auswertung zurücknehmen</button>${NETZ?`<h3>Übertragung</h3><label class="hak" for="auto"><input type="checkbox" id="auto" ${S.netz?'checked':''}><span>Automatisch übertragen<small>Entscheidungen kommen zu dir, Auswertungen gehen zurück an die Teams, beides verschlüsselt über den Internetdienst ntfy.sh. Ohne Haken gebt ihr Codes weiter. Nach dem Umschalten müssen alle Teams ihren QR-Code neu scannen.</small></span></label>`:''}<h3>Neues Spiel</h3><p>Löscht das laufende Spiel auf diesem Gerät.</p><button id="neu">Neues Spiel beginnen</button>`;
+ $('#m').innerHTML=`<h1>Spiel verwalten</h1><p>Der Spielstand liegt nur auf diesem Gerät in diesem Browser. Speichere nach jeder Stunde eine Sicherung. ${gesichert()?'Dieser Stand ist gesichert.':'<b>Der aktuelle Stand ist noch nicht gesichert.</b>'}</p>${IPAD&&!navigator.standalone?'<p>Safari kann den Spielstand löschen, wenn du die Seite länger als eine Woche nicht öffnest. Mit der Sicherung holst du ihn zurück.</p>':''}<p>${IPAD?'<b>In OneDrive ablegen:</b> Tippe auf „Sicherung speichern“ und wähle OneDrive. Fehlt es in der Liste, wähle „In Dateien sichern“ und dort OneDrive.':'<b>In OneDrive ablegen:</b> Klicke auf „Sicherung speichern“ und wähle deinen OneDrive-Ordner. Speichert der Browser ohne Nachfrage, liegt die Datei unter Downloads.'}</p><div class="reihe"><button class="haupt" id="si">Sicherung speichern</button><button id="csv" ${S.res.length?'':'disabled'}>Ergebnisse für Excel</button></div><label for="auf" style="max-width:420px">Sicherung laden<input type="file" id="auf" ${IPAD?'':'accept=".json,application/json"'}></label>
+ <h3>Auswertung zurücknehmen</h3><p>Setzt das Spiel auf den Stand vor der letzten Auswertung. Die Entscheidungen bleiben erhalten.</p><button id="zu" ${S.res.length?'':'disabled'}>Letzte Auswertung zurücknehmen</button><h3>Neues Spiel</h3><p>Löscht das laufende Spiel auf diesem Gerät.</p><button id="neu">Neues Spiel beginnen</button>`;
  $('#si').onclick=sicherung;$('#auf').onchange=laden;
  $('#csv').onclick=()=>{const f=[['Periode','Team','Preis','Werbung','Produktion geplant','Absatz geplant','Aufträge','Verkauft','Umsatz','Aufwand','Gewinn','Bank','Eigenkapital']];S.res.forEach((R,j)=>R.forEach((r,i)=>{const d=S.ents[j][i];f.push([j+1,'"'+(/^[=+\-@]/.test(S.names[i])?"'":'')+S.names[i].replace(/"/g,'""')+'"',...[d.preis,d.werb,d.prod,d.abs,r.auftraege,r.menge,r.umsatz,r.aufwand,r.gewinn,r.bank,r.ek].map(x=>String(Math.round(x*100)/100).replace('.',','))])}));herunter('hoodie-werkstatt-ergebnisse.csv','\ufeff'+f.map(z=>z.join(';')).join('\r\n'),'text/csv')};
- $('#zu').onclick=()=>{if(!confirm('Letzte Auswertung zurücknehmen? Marktdaten und Entscheidungen der danach begonnenen Periode gehen verloren.'))return;S.res.pop();S.periode=S.res.length+1;S.params.length=S.news.length=S.ents.length=S.periode;S.ents[S.periode-1]={...S.ents[S.periode-1]};sichern();netzAn();tab='ents';leitung()};
- if(NETZ)$('#auto').onchange=e=>{S.netz=e.target.checked?neuesNetz(S.names.length):null;sichern();netzAn();melde('Gespeichert. Zeige den Teams jetzt die QR-Codes neu.')};
+ $('#zu').onclick=()=>{if(!confirm('Letzte Auswertung zurücknehmen? Marktdaten und Entscheidungen der danach begonnenen Periode gehen verloren.'))return;S.res.pop();S.periode=S.res.length+1;S.params.length=S.news.length=S.ents.length=S.periode;S.ents[S.periode-1]={...S.ents[S.periode-1]};sichern();tab='ents';leitung()};
  $('#neu').onclick=()=>{if(confirm('Laufendes Spiel wirklich löschen?')){localStorage.removeItem(KEY);S=null;startseite()}};
 }
 
 /* ---------- Team ---------- */
-let T,tt,sendeNr=0;
-/* Auswertungen der Spielleitung empfangen. Bekannte aeltere Nachrichten zaehlen nur, wenn sie eine spaetere Periode bringen */
-function teamNetz(){if(!T.g)return netzEnde();const g=T.g,M='hoodie-post-'+g.slice(0,12),bekannt=!!lade(M);
- hoere([g],'post',()=>lade(M),(_,x,id,alt)=>{speicher(M,id);if(!x||!T||T.g!==g)return;let n=null;try{n=linkEin(x)}catch(e){}
-  if(!n||n.id!==T.id||n.team!==T.team||n.g!==g||alt&&!bekannt&&n.periode<=T.periode||'#t='+x===location.hash)return;
-  const weiter=n.periode!==T.periode;sendeNr++;history.replaceState(null,'',basis()+'#t='+x);T=n;if(weiter)tt=null;team();
-  if(weiter)scrollTo(0,0);melde(weiter?(T.res.length?`Periode ${T.res.length} ist ausgewertet.`:'Das Spiel wurde zurückgesetzt.'):'Die Spielleitung hat die Marktdaten geändert.')},()=>{})}
+let T,tt;
 function team(){
  const ende=T.periode>PERIODEN,L=T.res.length;if(!tt)tt=L?'erg':'ent';if(ende&&tt==='ent')tt='erg';
  app.innerHTML=`<header class="top"><div class="in"><b class="marke"><img src="${LOGO}" alt="KSM">${esc(T.names[T.team])}</b><span>${ende?'Spiel beendet':`Periode ${T.periode} von ${PERIODEN}`}</span><nav>${[['erg',L?`Ergebnis Periode ${L}`:'',!L],['ent','Entscheidung',ende],['verlauf','Verlauf',!L],['regeln','Spielregeln']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tt===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
@@ -225,12 +225,9 @@ function kEnt(){
  const nam={ref:'Üblicher Marktpreis',mat:'Material je Hoodie',lohn:'Fertigungslohn je Hoodie',fix:'Miete, Verwaltung, Vertrieb',ueb:'Mögliche Überstunden (%)',zus:'Überstundenzuschlag (%)',kap:'Maschinenkapazität',exp:'Expresszuschlag (%)',abn:'Mindermengengebühr',ziel:'Kunden mit Zahlungsziel (%)',dar:'Darlehenszins (%)',kk:'Kontokorrentzins (%)'};
  const kopf=`<div class="news">${T.news?`<p><b>${esc(T.news)}</b></p>`:''}<p>Marktforschung: rund ${zahl(p.vol)} Aufträge je Team, wenn der Marktpreis im Schnitt bei ${eur(p.ref)} liegt.</p>${neu.length?`<p>Geändert: ${neu.map(k=>`${nam[k]} ${zahl(pr[k],pr[k]%1?2:0)} → ${zahl(p[k],p[k]%1?2:0)}`).join(', ')}</p>`:''}</div>`;
  if(st.ab){const c=codeAus(T.id,T.team,T.periode,st.d);
-  const werte=`<table>${F.map(f=>zeile(f[1],f[0]==='preis'?eur(st.d.preis,2):f[3]==='€'?eur(st.d[f[0]]):stk(st.d[f[0]]))).join('')}</table>`,auto=T.g&&NETZ,per=T.periode;
-  const zeig=()=>{const x=auto&&st.netz;$('#m').innerHTML=auto?`<h1 role="status">${x==='da'?'Eure Entscheidung ist gesendet':x==='fehl'?'Das Senden hat nicht geklappt':'Eure Entscheidung wird gesendet'}</h1>${x==='da'?`<p>Um ${esc(st.um)} Uhr übertragen. Lasst die Seite offen. Die Auswertung erscheint hier von selbst.</p>`:x==='fehl'?'<p>Prüft das WLAN und versucht es noch einmal. Klappt es nicht, gebt den Code bei der Spielleitung ab.</p>':'<p>Lasst die Seite kurz geöffnet.</p>'}${werte}<div class="reihe">${x==='fehl'?'<button class="haupt" id="noch">Noch einmal senden</button>':''}<button id="ae">Entscheidung ändern</button></div>${x==='fehl'?`<h3>Ersatzcode für die Spielleitung</h3><div class="code">${c}</div><button id="ko">Code kopieren</button>`:''}`
-   :`<h1>Gebt diesen Code bei der Spielleitung ab</h1><div class="code">${c}</div><div class="zwei">${werte}<div class="qr klein">${qr(basis()+'#a='+c)}</div></div><div class="reihe"><button id="ae">Entscheidung ändern</button><button id="ko">Code kopieren</button></div>`;
-   $('#ae').onclick=()=>{sendeNr++;st.ab=false;st.netz=null;speicher(K,st);kEnt()};if($('#ko'))$('#ko').onclick=()=>kopiere(c);if($('#noch'))$('#noch').onclick=los};
-  const los=async()=>{const nr=++sendeNr;st.netz='los';zeig();const ok=await sende(T.g,c).catch(()=>false);if(nr!==sendeNr)return;st.netz=ok?'da':'fehl';st.um=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});speicher(K,st);if(tt==='ent'&&T.periode===per)zeig()};
-  if(auto&&!['da','fehl'].includes(st.netz))los();else zeig();return}
+  $('#m').innerHTML=`<h1>Zeigt diesen QR-Code der Spielleitung</h1><div class="zwei ab"><div class="qr">${qr(basis()+'#a='+c)}</div><div><p class="mut" style="margin:0">Eure Prüfzahl</p><div class="gross" id="pz">${pruefzahl(T.id,T.team,T.periode,st.d)}</div><p style="margin-top:14px">Steht bei der Spielleitung dieselbe Zahl, ist eure Entscheidung angekommen.</p><table>${F.map(f=>zeile(f[1],f[0]==='preis'?eur(st.d.preis,2):f[3]==='€'?eur(st.d[f[0]]):stk(st.d[f[0]]))).join('')}</table><div class="reihe"><button id="ae">Entscheidung ändern</button></div></div></div>`;wach(true);
+  $('#ae').onclick=()=>{st.ab=false;speicher(K,st);kEnt()};return}
+ wach(false);
  $('#m').innerHTML=`<h1>Eure Entscheidung für Periode ${T.periode}</h1>${kopf}<div class="zwei"><form id="f" novalidate>${F.map(([k,n,h,e])=>`<div class="feld"><label for="e-${k}">${n}<small>${h}</small></label><div class="ein"><input id="e-${k}" data-e="${k}" type="number" step="any" inputmode="decimal" value="${st.d[k]??''}"><span>${e}</span></div></div>`).join('')}<div id="hin" aria-live="polite"></div><div class="reihe"><button class="haupt">Entscheidung festlegen</button></div></form><div><h3 style="margin-top:0">Plankalkulation</h3><div id="plan"></div></div></div>
  <h3>Kostensätze in Periode ${T.periode}</h3><table>${zeile('Material je Hoodie',eur(p.mat,2))}${zeile('Fertigungslohn je Hoodie',eur(p.lohn,2))}${zeile('Überstundenlohn je Hoodie',eur(p.lohn*(1+p.zus/100),2))}${zeile('Miete, Verwaltung, Vertrieb',eur(p.fix))}${zeile('Abschreibungen',eur(AFA))}${zeile('Expresszuschlag je Hoodie über Absatzplan',eur(p.mat*p.exp/100,2))}${zeile('Gebühr je Hoodie unter Absatzplan',eur(p.abn,2))}</table>`;
  const lesen=()=>{const d={};let ok=true;document.querySelectorAll('[data-e]').forEach(e=>{const v=lies(e),k=e.dataset.e;if(isNaN(v)){ok=false;return}d[k]=v});return[d,ok]};
@@ -245,7 +242,7 @@ function kEnt(){
  zeige();$('#f').oninput=zeige;
  $('#f').onsubmit=e=>{e.preventDefault();const[d,ok]=lesen();if(!ok)return melde('Bitte alle vier Werte eintragen.');
   d.preis=Math.round(d.preis*10)/10;d.werb=Math.round(d.werb/100)*100;d.prod=Math.round(d.prod);d.abs=Math.round(d.abs);
-  if(!gueltig(d,p))return melde('Mindestens ein Wert liegt außerhalb des erlaubten Bereichs.');st.d=d;st.ab=true;st.netz=null;speicher(K,st);kEnt();scrollTo(0,0)};
+  if(!gueltig(d,p))return melde('Mindestens ein Wert liegt außerhalb des erlaubten Bereichs.');st.d=d;st.ab=true;speicher(K,st);kEnt();scrollTo(0,0)};
 }
 function kVerlauf(){
  $('#m').innerHTML=`<h1>Verlauf von ${esc(T.names[T.team])}</h1><h3>Gesamtgewinn in €</h3>${linie([0,...T.res.map(r=>r.ek-START.ek)],'Gesamtgewinn je Periode')}<div class="scroll"><table><tr><th>Periode</th><th>Preis</th><th>Werbung</th><th>Absatz geplant</th><th>Aufträge</th><th>Verkauft</th><th>Gewinn</th><th>Bank</th></tr>${T.res.map((r,i)=>`<tr><td>${i+1}</td><td>${eur(T.ents[i].preis,2)}</td><td>${eur(T.ents[i].werb)}</td><td>${zahl(T.ents[i].abs)}</td><td>${zahl(r.auftraege)}</td><td>${zahl(r.menge)}</td><td>${eur(r.gewinn)}</td><td>${eur(r.bank)}</td></tr>`).join('')}</table></div>`;
@@ -262,17 +259,16 @@ function kRegeln(){const p=T.params.at(-1);
 /* ---------- Einstieg ---------- */
 function weg(){
  const h=location.hash;
- if(h.startsWith('#a=')){const[ok,t]=S?annahme(h.slice(3)):[false,'Auf diesem Gerät läuft keine Spielleitung. Bitte den Code am Gerät der Spielleitung eingeben.'];history.replaceState(null,'',basis());
-  if(S){netzAn();tab=S.periode>PERIODEN?'erg':'ents';leitung();melde(t)}else app.innerHTML=`<main class="wrap"><h1>Code nicht übernommen</h1><p>${t}</p></main>`;return}
+ if(h.startsWith('#a=')){const[ok,t]=S?annahme(h.slice(3)):[false,'Auf diesem Gerät läuft keine Spielleitung. Bitte den Code mit dem Gerät der Spielleitung scannen.'];history.replaceState(null,'',basis());
+  if(S){tab=S.periode>PERIODEN?'erg':'ents';leitung();melde(t)}else app.innerHTML=`<main class="wrap"><h1>Code nicht übernommen</h1><p>${t}</p></main>`;return}
  if(h.startsWith('#t=')){let x=null;try{x=linkEin(h.slice(3))}catch(e){}
-  if(x){sendeNr++;wach(false);T=x;tt=null;team();teamNetz()}else app.innerHTML='<main class="wrap"><h1>Der Link ist unvollständig</h1><p>Bitte den QR-Code noch einmal scannen.</p></main>';return}
- if(S){netzAn();leitung()}else startseite();
+  if(x){kamAus();T=x;tt=null;team()}else app.innerHTML='<main class="wrap"><h1>Der Link ist unvollständig</h1><p>Bitte den QR-Code noch einmal scannen.</p></main>';return}
+ if(S)leitung();else startseite();
 }
 addEventListener('hashchange',()=>{if(location.hash)weg()});
-addEventListener('storage',e=>{if(e.key===KEY&&!T){const v=S&&JSON.stringify([S.id,S.netz&&S.netz.g]);const alt=JSON.stringify(S&&{...S,netz:0});S=lade(KEY);if(!S)return startseite();if(!NETZ)S.netz=null;if(v!==JSON.stringify([S.id,S.netz&&S.netz.g]))netzAn();if(alt!==JSON.stringify({...S,netz:0}))leitung()}});
-/* nach Sperrbildschirm oder App-Wechsel trennt iPadOS die Verbindung: sofort neu aufbauen */
-const wieder=()=>{if(document.hidden)return;if(T)teamNetz();else if(S){netzAn();if(wachSoll)wach(true)}};
-document.addEventListener('visibilitychange',wieder);addEventListener('online',wieder);addEventListener('pageshow',e=>{if(e.persisted)wieder()});
+addEventListener('storage',e=>{if(e.key===KEY&&!T){S=lade(KEY);S?leitung():startseite()}});
+/* App gewechselt oder iPad gesperrt: Kamera aus, beim Zurueckkehren Bildschirm wieder wach halten */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)kamAus();else if(wachSoll)wach(true)});
 /* Zeichnung bleibt stehen, bis die 3D-Ansicht wirklich laeuft */
 addEventListener('message',e=>{const b=$('#bild');if(e.data==='hoodie-bereit'&&b&&e.source===b.querySelector('iframe').contentWindow)b.classList.add('da')});
 weg();
