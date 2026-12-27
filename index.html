@@ -49,7 +49,7 @@ tr.sum td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}tr.ich
 .names{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 24px}
 svg text{font:15px "Avenir Next",Avenir,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--mut)}
 .stand{max-width:620px;font-size:20px}
-#kam{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:center;margin:0 0 24px}#kam[hidden],#scan[hidden]{display:none}#kam video{width:100%;max-height:52vh;object-fit:cover;background:var(--ink);border-radius:8px;display:block}#kamt{font-size:22px;font-weight:600}.ab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#pz{color:var(--acc)}@media(max-width:600px){#kam,.ab{grid-template-columns:minmax(0,1fr)}}
+#kam{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:center;margin:0 0 24px}#kam[hidden],#scan[hidden]{display:none}#kam video{width:100%;max-height:52vh;object-fit:cover;background:var(--ink);border-radius:8px;display:block}#kamt{font-size:22px;font-weight:600}.ab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.urteil{font-size:22px;font-weight:700;margin-bottom:.4em}#pz{color:var(--acc)}@media(max-width:600px){#kam,.ab{grid-template-columns:minmax(0,1fr)}}
 details{margin-top:28px}summary{font-weight:600;cursor:pointer;padding:10px 0}
 #meld{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:8px;max-width:92vw;z-index:9}#meld:empty{display:none}
 </style></head><body><div id="app"></div><div id="meld" role="status"></div>
@@ -2648,7 +2648,7 @@ function tSpiel(){
 }
 
 /* ---------- Team ---------- */
-let T,tt;
+let T,tt,geprUm=0;
 function team(){
  const ende=T.periode>PERIODEN,L=T.res.length;if(!tt)tt=L?'erg':'ent';if(ende&&tt==='ent')tt='erg';
  app.innerHTML=`<header class="top"><div class="in"><b class="marke"><img src="${LOGO}" alt="KSM">${esc(T.names[T.team])}</b><span>${ende?'Spiel beendet':`Periode ${T.periode} von ${PERIODEN}`}</span><nav>${[['erg',L?`Ergebnis Periode ${L}`:'',!L],['ent','Entscheidung',ende],['verlauf','Verlauf',!L],['regeln','Spielregeln']].filter(x=>!x[2]).map(([k,n])=>`<button data-t="${k}" aria-current="${tt===k}">${n}</button>`).join('')}</nav></div></header><main class="wrap" id="m"></main>`;
@@ -2684,21 +2684,32 @@ function kEnt(){
   $('#m').innerHTML=`<h1>Zeigt diesen QR-Code der Spielleitung</h1><div class="zwei ab"><div class="qr">${qr(basis()+'#a='+c)}</div><div><p class="mut" style="margin:0">Eure Prüfzahl</p><div class="gross" id="pz">${pruefzahl(T.id,T.team,T.periode,st.d)}</div><p style="margin-top:14px">Steht bei der Spielleitung dieselbe Zahl, ist eure Entscheidung angekommen.</p><table>${F.map(f=>zeile(f[1],f[0]==='preis'?eur(st.d.preis,2):f[3]==='€'?eur(st.d[f[0]]):stk(st.d[f[0]]))).join('')}</table><div class="reihe"><button id="ae">Entscheidung ändern</button></div></div></div>`;wach(true);
   $('#ae').onclick=()=>{st.ab=false;speicher(K,st);kEnt()};return}
  wach(false);
- $('#m').innerHTML=`<h1>Eure Entscheidung für Periode ${T.periode}</h1>${kopf}<div class="zwei"><form id="f" novalidate>${F.map(([k,n,h,e])=>`<div class="feld"><label for="e-${k}">${n}<small>${h}</small></label><div class="ein"><input id="e-${k}" data-e="${k}" type="number" step="any" inputmode="decimal" value="${st.d[k]??''}"><span>${e}</span></div></div>`).join('')}<div id="hin" aria-live="polite"></div><div class="reihe"><button class="haupt">Entscheidung festlegen</button></div></form><div><h3 style="margin-top:0">Plankalkulation</h3><div id="plan"></div></div></div>
- <h3>Kostensätze in Periode ${T.periode}</h3><table>${zeile('Material je Hoodie',eur(p.mat,2))}${zeile('Fertigungslohn je Hoodie',eur(p.lohn,2))}${zeile('Überstundenlohn je Hoodie',eur(p.lohn*(1+p.zus/100),2))}${zeile('Miete, Verwaltung, Vertrieb',eur(p.fix))}${zeile('Abschreibungen',eur(AFA))}${zeile('Expresszuschlag je Hoodie über Absatzplan',eur(p.mat*p.exp/100,2))}${zeile('Gebühr je Hoodie unter Absatzplan',eur(p.abn,2))}</table>`;
+ $('#m').innerHTML=`<h1>Eure Entscheidung für Periode ${T.periode}</h1>${kopf}<div class="zwei"><form id="f" novalidate>${F.map(([k,n,h,e])=>`<div class="feld"><label for="e-${k}">${n}<small>${h}</small></label><div class="ein"><input id="e-${k}" data-e="${k}" type="number" step="any" inputmode="decimal" value="${st.d[k]??''}"><span>${e}</span></div></div>`).join('')}<div id="hin" aria-live="polite"></div><div class="feld"><label for="pg">Euer Plangewinn<small>Selbst berechnet mit eurer Plan-GuV, Verlust mit Minus</small></label><div class="ein"><input id="pg" type="text" inputmode="numeric" autocomplete="off" value="${esc(st.pg??'')}"><span>€</span></div></div><div class="reihe"><button class="haupt" id="ab"></button></div></form><div><h3 style="margin-top:0">Plan-GuV im Vergleich</h3><div id="plan" aria-live="polite"></div></div></div>
+ <h3>Kostensätze in Periode ${T.periode}</h3><table>${zeile('Material je Hoodie',eur(p.mat,2))}${zeile('Fertigungslohn je Hoodie',eur(p.lohn,2))}${zeile('Überstundenlohn je Hoodie',eur(p.lohn*(1+p.zus/100),2))}${zeile('Miete, Verwaltung, Vertrieb',eur(p.fix))}${zeile('Abschreibungen',eur(AFA))}${zeile('Zinsen',eur(DARLEHEN*p.dar/100+Math.max(0,-vor.bank)*p.kk/100))}${zeile('Expresszuschlag je Hoodie über Absatzplan',eur(p.mat*p.exp/100,2))}${zeile('Gebühr je Hoodie unter Absatzplan',eur(p.abn,2))}</table>`;
  const lesen=()=>{const d={};let ok=true;document.querySelectorAll('[data-e]').forEach(e=>{const v=lies(e),k=e.dataset.e;if(isNaN(v)){ok=false;return}d[k]=v});return[d,ok]};
- const zeige=()=>{const[d,ok]=lesen();st.d=d;speicher(K,st);
-  if(!ok){$('#plan').innerHTML='<p class="mut">Tragt alle vier Werte ein. Dann seht ihr hier, welcher Gewinn herauskommt, wenn euer Plan aufgeht.</p>';$('#hin').innerHTML='';return}
+ // 5.000 und 5000 gelten beide, ebenso das lange Minus
+ const planwert=()=>{let t=$('#pg').value.replace(/[\s€]/g,'').replace(/[−–]/g,'-');if(/^-?\d{1,3}(\.\d{3})+(,\d*)?$/.test(t))t=t.replace(/\./g,'');t=t.replace(',','.');return/^[+-]?\d+(\.\d*)?$/.test(t)?+t:NaN};
+ const stand=d=>JSON.stringify([d.preis,d.werb,d.abs,d.prod,planwert()]);
+ // Die Kalkulation des Spiels erscheint erst, wenn das Team fuer genau diese Werte einen eigenen Plangewinn geprueft hat
+ const zeige=()=>{const[d,ok]=lesen();st.d=d;st.pg=$('#pg').value;speicher(K,st);const fertig=ok&&st.gepr===stand(d);
+  $('#ab').textContent=fertig?'Entscheidung festlegen':'Plangewinn prüfen';
+  if(!ok){$('#plan').innerHTML='<p class="mut">Tragt eure vier Werte ein und berechnet den Plangewinn auf eurem Arbeitsblatt. Danach zeigt euch das Spiel zum Vergleich seine Rechnung.</p>';$('#hin').innerHTML='';return}
   const kap=kapazitaet(p,d),r=rechne(p,d,Math.min(d.abs,kap),vor),db=d.preis-p.mat-p.lohn,fixk=p.fix+AFA+r.zins+d.werb,be=db>0?Math.ceil(fixk/db):null,H=[];
   if(db<=0)H.push('Der Preis deckt nicht einmal Material und Lohn. Mit jedem Hoodie macht ihr Verlust.');
   if(d.abs>kap)H.push(`Mit diesem Produktionsplan schafft ihr samt Überstunden höchstens ${stk(kap)}. Ihr wollt aber ${stk(d.abs)} verkaufen.`);else if(d.abs>d.prod)H.push(`${stk(d.abs-d.prod)} müssten in Überstunden entstehen.`);
   if(d.prod>d.abs)H.push(`Ihr plant Personal für ${stk(d.prod-d.abs)} mehr ein, als ihr verkaufen wollt. Auf Vorrat wird nicht gefertigt.`);
   $('#hin').innerHTML=H.map(h=>`<p class="warn">${h}</p>`).join('');
-  $('#plan').innerHTML=`<table>${zeile('Deckungsbeitrag je Hoodie',eur(db,2))}${zeile('Gewinnschwelle',be?stk(be):'nicht erreichbar')}${zeile('Planumsatz',eur(r.umsatz))}${zeile('Material',eur(-r.material-r.express-r.minder))}${zeile('Löhne und Überstunden',eur(-r.lohn-r.ueber))}${zeile('Werbung',eur(-r.werbung))}${zeile('Fixkosten, Abschreibung, Zinsen',eur(-r.fix-r.afa-r.zins))}${zeile(r.gewinn<0?'Planverlust':'Plangewinn',eur(r.gewinn),'sum')}</table><p class="hint">Bankbestand am Ende laut Plan: ${eur(r.bank)}. Ob die Aufträge wirklich kommen, entscheidet der Markt.</p>`};
+  if(!fertig){$('#plan').innerHTML=`<p class="mut">${st.gepr?'Ihr habt etwas geändert. Berechnet euren Plangewinn neu und prüft ihn noch einmal.':'Berechnet jetzt euren Plangewinn, tragt ihn ein und tippt auf „Plangewinn prüfen“.'}</p>`;return}
+  const w=planwert(),ab=w-r.gewinn;
+  $('#plan').innerHTML=`<p class="urteil">${Math.abs(ab)<=1?'Euer Plangewinn stimmt.':`Euer Plangewinn liegt ${eur(Math.max(1,Math.abs(ab)))} ${ab>0?'zu hoch':'zu niedrig'}.`}</p>${Math.abs(ab)<=1?'':'<p>Vergleicht die Rechnung Zeile für Zeile mit eurem Arbeitsblatt. Ihr könnt trotzdem abgeben.</p>'}${guv(r)}<table style="margin-top:14px">${zeile('Deckungsbeitrag je Hoodie',eur(db,2))}${zeile('Gewinnschwelle',be?stk(be):'nicht erreichbar')}${zeile('Bankbestand am Ende laut Plan',eur(r.bank))}</table><p class="hint">Ob die Aufträge wirklich kommen, entscheidet der Markt.</p>`};
  zeige();$('#f').oninput=zeige;
  $('#f').onsubmit=e=>{e.preventDefault();const[d,ok]=lesen();if(!ok)return melde('Bitte alle vier Werte eintragen.');
   d.preis=Math.round(d.preis*10)/10;d.werb=Math.round(d.werb/100)*100;d.prod=Math.round(d.prod);d.abs=Math.round(d.abs);
-  if(!gueltig(d,p))return melde('Mindestens ein Wert liegt außerhalb des erlaubten Bereichs.');st.d=d;st.ab=true;speicher(K,st);kEnt();scrollTo(0,0)};
+  if(!gueltig(d,p))return melde('Mindestens ein Wert liegt außerhalb des erlaubten Bereichs.');
+  if(st.gepr!==stand(d)){if(isNaN(planwert())){$('#pg').focus();return melde('Tragt zuerst euren selbst berechneten Plangewinn ein.')}
+   for(const k in d)$('#e-'+k).value=d[k];st.gepr=stand(d);geprUm=Date.now();melde('');zeige();document.activeElement.blur();$('#plan').parentNode.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  if(Date.now()-geprUm<700)return; // Doppeltipp soll nicht gleich abgeben
+  st.d=d;st.ab=true;speicher(K,st);kEnt();scrollTo(0,0)};
 }
 function kVerlauf(){
  $('#m').innerHTML=`<h1>Verlauf von ${esc(T.names[T.team])}</h1><h3>Gesamtgewinn in €</h3>${linie([0,...T.res.map(r=>r.ek-START.ek)],'Gesamtgewinn je Periode')}<div class="scroll"><table><tr><th>Periode</th><th>Preis</th><th>Werbung</th><th>Absatz geplant</th><th>Aufträge</th><th>Verkauft</th><th>Gewinn</th><th>Bank</th></tr>${T.res.map((r,i)=>`<tr><td>${i+1}</td><td>${eur(T.ents[i].preis,2)}</td><td>${eur(T.ents[i].werb)}</td><td>${zahl(T.ents[i].abs)}</td><td>${zahl(r.auftraege)}</td><td>${zahl(r.menge)}</td><td>${eur(r.gewinn)}</td><td>${eur(r.bank)}</td></tr>`).join('')}</table></div>`;

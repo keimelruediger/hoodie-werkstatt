@@ -22,7 +22,7 @@ for(let r=1;r<=8;r++){await bild(p,'markt'+r);
   await k.click('nav >> text=Entscheidung');const vol=1900+r*50;
   await k.fill('#e-preis',String(38+i*2.5));await k.fill('#e-werb',String(4000+i*1500));await k.fill('#e-abs',String(vol));await k.fill('#e-prod',String(vol-(i%3)*150));
   if(r===4&&i===2){await bild(k,'team-ent');await breit(k,'ent')}
-  await k.click('text=Entscheidung festlegen');if(r===4&&i===2){await bild(k,'team-code');await breit(k,'code')}
+  await k.fill('#pg','5.000');await k.click('#ab');await k.evaluate(()=>{geprUm=0});await k.click('text=Entscheidung festlegen');if(r===4&&i===2){await bild(k,'team-code');await breit(k,'code')}
   const c=await k.evaluate(()=>{const s=lade(`hoodie-team-${T.id}-${T.team}-${T.periode}`);return codeAus(T.id,T.team,T.periode,s.d)}),pz=await k.textContent('#pz');await p.click('nav >> text="Entscheidungen"');
   if(i%2){const q=await L.newPage();await q.goto(U+'#a='+c);await q.close();await p.waitForFunction(i=>S.ents[S.periode-1][i],i)}
   else{if(!await p.$eval('#hand',x=>x.open))await p.click('summary');const d=await k.evaluate(()=>lade(`hoodie-team-${T.id}-${T.team}-${T.periode}`).d);for(const f of['preis','werb','abs','prod']){await p.fill(`[data-z="${i}"][data-f="${f}"]`,String(d[f]));await p.press(`[data-z="${i}"][data-f="${f}"]`,'Tab')}}

@@ -46,6 +46,6 @@ tr.sum td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}tr.ich
 .names{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 24px}
 svg text{font:15px "Avenir Next",Avenir,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--mut)}
 .stand{max-width:620px;font-size:20px}
-#kam{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:center;margin:0 0 24px}#kam[hidden],#scan[hidden]{display:none}#kam video{width:100%;max-height:52vh;object-fit:cover;background:var(--ink);border-radius:8px;display:block}#kamt{font-size:22px;font-weight:600}.ab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#pz{color:var(--acc)}@media(max-width:600px){#kam,.ab{grid-template-columns:minmax(0,1fr)}}
+#kam{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:center;margin:0 0 24px}#kam[hidden],#scan[hidden]{display:none}#kam video{width:100%;max-height:52vh;object-fit:cover;background:var(--ink);border-radius:8px;display:block}#kamt{font-size:22px;font-weight:600}.ab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.urteil{font-size:22px;font-weight:700;margin-bottom:.4em}#pz{color:var(--acc)}@media(max-width:600px){#kam,.ab{grid-template-columns:minmax(0,1fr)}}
 details{margin-top:28px}summary{font-weight:600;cursor:pointer;padding:10px 0}
 #meld{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:8px;max-width:92vw;z-index:9}#meld:empty{display:none}

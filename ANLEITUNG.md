@@ -6,7 +6,7 @@ Lade `index.html` und `hoodie.html` in denselben Ordner auf eine Webseite, die d
 ## Ablauf je Periode
 1. **Marktdaten:** Elastizitäten, Kosten, Nachricht oder ein fertiges Ereignis einstellen. Danach nichts mehr an den Kosten ändern, sonst rechnen die Teams mit alten Werten.
 2. **QR-Codes für Teams:** Jedes Team scannt seinen Code mit der Kamera-App. Alternativ „Link kopieren“ und einzeln verschicken.
-3. Die Teams entscheiden über Preis, Werbung, Absatzmenge und Produktionsmenge und tippen auf „Entscheidung festlegen“. Ihr iPad zeigt dann einen QR-Code und eine vierstellige Prüfzahl.
+3. Die Teams entscheiden über Preis, Werbung, Absatzmenge und Produktionsmenge berechnen ihren Plangewinn selbst und tragen ihn ein. Erst nach „Plangewinn prüfen“ zeigt das Spiel seine Rechnung zum Vergleich. Danach tippen sie auf „Entscheidung festlegen“, auch ein falscher Plangewinn sperrt die Abgabe nicht. Ihr iPad zeigt dann einen QR-Code und eine vierstellige Prüfzahl.
 4. **Entscheidungen:** Tippe auf „QR-Codes der Teams scannen“ und halte die Kamera nacheinander auf die iPads. Safari fragt beim ersten Mal nach der Kamera. Steht bei dir dieselbe Prüfzahl wie beim Team, ist die aktuelle Entscheidung angekommen. Ohne Kamera trägst du die vier Zahlen von Hand ein (unten ausklappen, nicht am Beamer zeigen).
 5. **Ergebnisse:** Periode auswerten und Rangliste zeigen. Die Einzelwerte darunter sind für dich gedacht.
 
@@ -28,4 +28,4 @@ Alle Zahlen sind frei gewählte Modellwerte, keine echten Branchendaten.
 ## Technik
 Die 3D-Ansicht entsteht im Ordner `hoodie` mit `node modell.js` und `python3 build.py` (Bibliothek: three.js, MIT-Lizenz). Das Logo gehört der KSM.
 
-`python3 build.py` baut `index.html` neu aus `style.css`, `engine.js`, `app.js`, `qrcode.js` (Kazuhiko Arase, MIT-Lizenz) und `jsqr.js` (jsQR, Apache-Lizenz 2.0). Tests: `node tests/balance.js`, `node tests/spiel.js 8`, `node tests/sicherung.js`, `node tests/kamera.js` (braucht ffmpeg).
+`python3 build.py` baut `index.html` neu aus `style.css`, `engine.js`, `app.js`, `qrcode.js` (Kazuhiko Arase, MIT-Lizenz) und `jsqr.js` (jsQR, Apache-Lizenz 2.0). Tests: `node tests/balance.js`, `node tests/spiel.js 8`, `node tests/plan.js`, `node tests/sicherung.js`, `node tests/kamera.js` (braucht ffmpeg).
