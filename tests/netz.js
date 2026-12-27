@@ -22,8 +22,8 @@ await p.click('summary');await p.fill('#c','ABC');await p.fill('[data-z="3"][dat
 await Promise.all([gib(0,41),gib(1,42.5),gib(2,43)]);await Promise.all([0,1,2].map(i=>da(i)));
 ok(await hat(0,41)&&await hat(1,42.5)&&await hat(2,43),'drei Teams gleichzeitig kommen an');
 ok(await p.inputValue('#c')==='ABC'&&await p.inputValue('[data-z="3"][data-f="preis"]')==='47'&&await p.evaluate(()=>document.activeElement.dataset.z==='3'),'Eingaben der Lehrkraft bleiben stehen');
-await bild(teams[0],'n-gesendet');
-const roh=await(await fetch(`http://localhost:${P}/${await teams[0].evaluate(()=>kanal(T.g))}/json?poll=1&since=all`)).text();ok(!roh.includes(await teams[0].evaluate(()=>document.querySelector('.code').textContent)),'Dienst sieht nur verschlüsselten Text');
+await bild(teams[0],'n-gesendet');ok(!await teams[0].$('.code'),'nach dem Senden ist kein Code zu sehen');
+const roh=await(await fetch(`http://localhost:${P}/${await teams[0].evaluate(()=>kanal(T.g))}/json?poll=1&since=all`)).text();ok(!roh.includes(await teams[0].evaluate(()=>codeAus(T.id,0,1,{preis:41,werb:8000,prod:2000,abs:2000}))),'Dienst sieht nur verschlüsselten Text');
 await teams[0].click('#ae');await gib(0,44);ok(await hat(0,44),'Änderung ersetzt die alte Entscheidung');
 // Team 2 versucht, fuer Team 1 abzugeben
 await teams[1].evaluate(()=>sende(T.g,codeAus(T.id,0,1,{preis:99,werb:0,prod:0,abs:0})));await W(1200);ok(await p.evaluate(()=>S.ents[0][0].preis)===44,'fremde Abgabe wird verworfen');
