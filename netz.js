@@ -1,8 +1,10 @@
 /* Automatische Uebertragung der Entscheidungen: Team -> ntfy -> Spielleitung, Auswertungen auf dem Rueckweg.
    Jedes Team hat ein eigenes Geheimnis im Link. Daraus entstehen Kanalname und Schluessel (AES-GCM),
    der Dienst sieht also nur verschluesselten Text. */
-const SERVER='https://ntfy.sh';
-const NETZ=!!(self.crypto&&crypto.subtle&&self.EventSource);
+// Leer = Uebertragung aus, Teams geben Codes ab. ntfy.sh selbst sperrt das Senden aus fremden Webseiten (403),
+// hier gehoert deshalb ein eigener ntfy-Server oder ein anderer Dienst hin.
+const SERVER='';
+const NETZ=!!(SERVER&&self.crypto&&crypto.subtle&&self.EventSource);
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const zufall=n=>b64(crypto.getRandomValues(new Uint8Array(n)));

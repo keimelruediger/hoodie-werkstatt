@@ -6,13 +6,15 @@ Lade `index.html` und `hoodie.html` in denselben Ordner auf eine Webseite, die d
 ## Ablauf je Periode
 1. **Marktdaten:** Elastizitäten, Kosten, Nachricht oder ein fertiges Ereignis einstellen. Danach nichts mehr an den Kosten ändern, sonst rechnen die Teams mit alten Werten.
 2. **QR-Codes für Teams:** Jedes Team scannt seinen Code mit der Kamera-App. Alternativ „Link kopieren“ und einzeln verschicken.
-3. Die Teams entscheiden über Preis, Werbung, Absatzmenge und Produktionsmenge und tippen auf „Entscheidung festlegen“. Die Werte kommen automatisch bei dir an.
+3. Die Teams entscheiden über Preis, Werbung, Absatzmenge und Produktionsmenge und tippen auf „Entscheidung festlegen“. Ist die Übertragung eingeschaltet, kommen die Werte automatisch an, sonst erhalten sie einen Abgabecode.
 4. **Entscheidungen:** Hier siehst du, wer abgegeben hat. Die Übersicht kann am Beamer stehen, die Werte sind eingeklappt. Klappt das Senden nicht, tippst du dort den Ersatzcode des Teams ein.
 5. **Ergebnisse:** Periode auswerten und Rangliste zeigen. Die Einzelwerte darunter sind für dich gedacht.
 
 Der Spielstand liegt nur in deinem Browser. Lade am Stundenende unter „Spiel verwalten“ eine Sicherung herunter.
 
-## Automatische Übertragung
+## Automatische Übertragung (zurzeit ausgeschaltet)
+Der Dienst ntfy.sh nimmt aus fremden Webseiten keine Nachrichten an. Bis ein anderer Dienst eingetragen ist, geben die Teams einen Code ab und scannen jede Periode neu.
+
 - Die Teams scannen nur in Periode 1. Danach tippst du unter „QR-Codes für Teams“ auf „An alle Teams senden“, die Seiten der Teams aktualisieren sich von selbst. Änderst du später noch Marktdaten, sende erneut.
 - Alles läuft verschlüsselt über den öffentlichen Dienst ntfy.sh. Der Schlüssel steht nur im QR-Code des Teams und in deinem Spielstand. Der Dienst sieht wie jede Webseite die Internetadresse des Anschlusses.
 - Nachrichten bleiben einige Stunden abrufbar (Voreinstellung: 12). Danach hilft erneutes Senden oder der QR-Code.

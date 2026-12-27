@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const [,,BIN,OUT]=process.argv,P=18080,W=ms=>new Promise(r=>setTimeout(r,ms));let nt;const D=fs.mkdtempSync(path.join(os.tmpdir(),'ntfy-'));
 const an=async()=>{nt=spawn(BIN,['serve','--listen-http',':'+P,'--base-url','http://localhost:'+P,'--cache-file',D+'/c.db'],{stdio:'ignore'});for(let i=0;i<40;i++){try{if((await fetch(`http://localhost:${P}/v1/health`)).ok)return}catch(e){}await W(150)}throw Error('ntfy startet nicht')};
 const aus=()=>new Promise(r=>{nt.on('exit',r);nt.kill()});
-(async()=>{await an();const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replace("SERVER='https://ntfy.sh'",`SERVER='http://localhost:${P}'`);
+(async()=>{await an();const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replace("SERVER=''",`SERVER='http://localhost:${P}'`);
 const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html');if(q.url.startsWith('/hoodie.html')){r.statusCode=404;return r.end()}r.end(html)}).listen(0),U=`http://localhost:${srv.address().port}/`;
 const b=await chromium.launch(),err=[],ok=(x,t)=>{console.log(x?'ok   ':'FEHLT',t);if(!x)err.push(t)};
 const L=await b.newContext({viewport:{width:1180,height:820},hasTouch:true});let p=await L.newPage();const teams=[];for(let i=0;i<4;i++)teams.push(await(await b.newContext({viewport:{width:820,height:1180},hasTouch:true})).newPage());

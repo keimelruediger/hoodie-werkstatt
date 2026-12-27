@@ -2453,8 +2453,10 @@ function linkEin(s){
 /* Automatische Uebertragung der Entscheidungen: Team -> ntfy -> Spielleitung, Auswertungen auf dem Rueckweg.
    Jedes Team hat ein eigenes Geheimnis im Link. Daraus entstehen Kanalname und Schluessel (AES-GCM),
    der Dienst sieht also nur verschluesselten Text. */
-const SERVER='https://ntfy.sh';
-const NETZ=!!(self.crypto&&crypto.subtle&&self.EventSource);
+// Leer = Uebertragung aus, Teams geben Codes ab. ntfy.sh selbst sperrt das Senden aus fremden Webseiten (403),
+// hier gehoert deshalb ein eigener ntfy-Server oder ein anderer Dienst hin.
+const SERVER='';
+const NETZ=!!(SERVER&&self.crypto&&crypto.subtle&&self.EventSource);
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const zufall=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
@@ -2520,7 +2522,7 @@ function rangliste(names,ek,ich){const o=names.map((n,i)=>({n,i,g:ek[i]-START.ek
  return o.map(x=>{const platz=1+o.filter(y=>Math.round(y.g)>Math.round(x.g)).length;return `<div class="balken ${(ich===undefined?platz===1:x.i===ich)?'erst':''}"><span>${platz}</span><span>${esc(x.n)}</span><i style="width:${Math.max(0,x.g)/m*100}%"></i><span>${eur(x.g)}</span></div>`}).join('')}
 
 /* ---------- Spielleitung ---------- */
-const KEY='hoodie-spiel';let S=lade(KEY),tab='markt',wahl=0;
+const KEY='hoodie-spiel';let S=lade(KEY);if(S&&!NETZ)S.netz=null;let tab='markt',wahl=0;
 const sichern=()=>{if(!speicher(KEY,S))melde('Speichern im Browser nicht möglich. Bitte regelmäßig eine Sicherung herunterladen.')};
 const GRUPPEN=[['Nachfrage',[
  ['vol','Marktvolumen je Team','Aufträge pro Team beim üblichen Preis',"Stk.",100,100,20000],
@@ -2567,7 +2569,7 @@ function startseite(){
  netzEnde();wach(false);
  app.innerHTML=`<div class="start"><div class="bild" id="bild">${HOODIE}</div><div class="form"><img class="logo" src="${LOGO}" alt="Logo der KSM"><h1>Hoodie-Werkstatt</h1><p>Planspiel für 4 bis 8 Teams. Jedes Team führt acht Perioden lang einen Betrieb, der Hoodies nach Kundenwunsch bedruckt.</p>
  <h2>Neues Spiel für die Spielleitung</h2><label for="anz">Anzahl der Teams</label><select id="anz">${[4,5,6,7,8].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select><div class="names" id="names"></div>
- <label class="hak" for="auto"><input type="checkbox" id="auto" ${NETZ?'checked':'disabled'}><span>Automatisch übertragen<small>Entscheidungen kommen zu dir, Auswertungen gehen zurück an die Teams, beides verschlüsselt über den Internetdienst ntfy.sh. Ohne Haken gebt ihr Codes weiter.</small></span></label>
+ ${NETZ?`<label class="hak" for="auto"><input type="checkbox" id="auto" checked><span>Automatisch übertragen<small>Entscheidungen kommen zu dir, Auswertungen gehen zurück an die Teams, beides verschlüsselt über den Internetdienst ntfy.sh. Ohne Haken gebt ihr Codes weiter.</small></span></label>`:''}
  <button class="haupt" id="los">Spiel starten</button>
  <p class="mut kl" style="margin-top:28px">Teams brauchen diese Seite nicht. Sie scannen den QR-Code, den die Spielleitung zeigt.</p>
  <p><a href="hoodie.html">Eigenen Hoodie in 3D gestalten</a></p><label class="kl" for="auf">Gesichertes Spiel laden<input type="file" id="auf" accept=".json,application/json"></label></div></div>`;
@@ -2576,11 +2578,11 @@ function startseite(){
  namen();$('#anz').onchange=namen;$('#auf').onchange=laden;
  $('#los').onclick=()=>{const names=[...document.querySelectorAll('#names input')].map((e,i)=>e.value.trim()||'Team '+(i+1));
   if(new Set(names).size<names.length)return melde('Bitte jedem Team einen eigenen Namen geben.');
-  S={v:1,id:crypto.getRandomValues(new Uint16Array(1))[0]%1024,names,periode:1,params:[{...STD,vol:SAISON[0]}],news:['Willkommen am Markt! Abschlussklassen und Vereine suchen Hoodies mit eigenem Motiv.'],ents:[{}],res:[],netz:$('#auto').checked?neuesNetz(names.length):null};
+  S={v:1,id:crypto.getRandomValues(new Uint16Array(1))[0]%1024,names,periode:1,params:[{...STD,vol:SAISON[0]}],news:['Willkommen am Markt! Abschlussklassen und Vereine suchen Hoodies mit eigenem Motiv.'],ents:[{}],res:[],netz:NETZ&&$('#auto').checked?neuesNetz(names.length):null};
   tab='markt';wahl=0;sichern();netzAn();leitung();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})};
 }
 async function laden(e){try{const x=JSON.parse(await e.target.files[0].text());if(x.v!==1||!Array.isArray(x.names)||x.names.length<4||x.names.length>8||!(x.periode>=1&&x.periode<=PERIODEN+1)||x.res.length!==x.periode-1||x.params.length<Math.min(x.periode,PERIODEN))throw 0;
- if(S&&!confirm('Das laufende Spiel auf diesem Gerät wird ersetzt. Fortfahren?'))return;S=x;S.names=S.names.map(n=>String(n).slice(0,16));if(!S.netz||!Array.isArray(S.netz.g)||S.netz.g.length!==S.names.length)S.netz=null;sichern();netzAn();leitung()}catch(err){melde('Diese Datei ist keine gültige Sicherung.')}}
+ if(S&&!confirm('Das laufende Spiel auf diesem Gerät wird ersetzt. Fortfahren?'))return;S=x;S.names=S.names.map(n=>String(n).slice(0,16));if(!NETZ||!S.netz||!Array.isArray(S.netz.g)||S.netz.g.length!==S.names.length)S.netz=null;sichern();netzAn();leitung()}catch(err){melde('Diese Datei ist keine gültige Sicherung.')}}
 const IPAD=navigator.maxTouchPoints>1&&/iPad|iPhone|Macintosh/.test(navigator.userAgent);
 /* am iPad oeffnet sich das Teilen-Menue ("In Dateien sichern"), sonst normaler Download */
 async function herunter(name,text,typ){
@@ -2674,11 +2676,11 @@ function tErg(){
 }
 function tSpiel(){
  $('#m').innerHTML=`<h1>Spiel verwalten</h1><p>Der Spielstand liegt nur auf diesem Gerät in diesem Browser. Speichere nach jeder Stunde eine Sicherung. ${gesichert()?'Dieser Stand ist gesichert.':'<b>Der aktuelle Stand ist noch nicht gesichert.</b>'}</p>${IPAD&&!navigator.standalone?'<p>Safari kann den Spielstand löschen, wenn du die Seite länger als eine Woche nicht öffnest. Mit der Sicherung holst du ihn zurück.</p>':''}<div class="reihe"><button class="haupt" id="si">Sicherung speichern</button><button id="csv" ${S.res.length?'':'disabled'}>Ergebnisse für Excel</button></div><label for="auf" style="max-width:420px">Sicherung laden<input type="file" id="auf" accept=".json,application/json"></label>
- <h3>Auswertung zurücknehmen</h3><p>Setzt das Spiel auf den Stand vor der letzten Auswertung. Die Entscheidungen bleiben erhalten.</p><button id="zu" ${S.res.length?'':'disabled'}>Letzte Auswertung zurücknehmen</button><h3>Übertragung</h3><label class="hak" for="auto"><input type="checkbox" id="auto" ${S.netz?'checked':''} ${NETZ?'':'disabled'}><span>Automatisch übertragen<small>Entscheidungen kommen zu dir, Auswertungen gehen zurück an die Teams, beides verschlüsselt über den Internetdienst ntfy.sh. Ohne Haken gebt ihr Codes weiter. Nach dem Umschalten müssen alle Teams ihren QR-Code neu scannen.</small></span></label><h3>Neues Spiel</h3><p>Löscht das laufende Spiel auf diesem Gerät.</p><button id="neu">Neues Spiel beginnen</button>`;
+ <h3>Auswertung zurücknehmen</h3><p>Setzt das Spiel auf den Stand vor der letzten Auswertung. Die Entscheidungen bleiben erhalten.</p><button id="zu" ${S.res.length?'':'disabled'}>Letzte Auswertung zurücknehmen</button>${NETZ?`<h3>Übertragung</h3><label class="hak" for="auto"><input type="checkbox" id="auto" ${S.netz?'checked':''}><span>Automatisch übertragen<small>Entscheidungen kommen zu dir, Auswertungen gehen zurück an die Teams, beides verschlüsselt über den Internetdienst ntfy.sh. Ohne Haken gebt ihr Codes weiter. Nach dem Umschalten müssen alle Teams ihren QR-Code neu scannen.</small></span></label>`:''}<h3>Neues Spiel</h3><p>Löscht das laufende Spiel auf diesem Gerät.</p><button id="neu">Neues Spiel beginnen</button>`;
  $('#si').onclick=sicherung;$('#auf').onchange=laden;
  $('#csv').onclick=()=>{const f=[['Periode','Team','Preis','Werbung','Produktion geplant','Absatz geplant','Aufträge','Verkauft','Umsatz','Aufwand','Gewinn','Bank','Eigenkapital']];S.res.forEach((R,j)=>R.forEach((r,i)=>{const d=S.ents[j][i];f.push([j+1,'"'+(/^[=+\-@]/.test(S.names[i])?"'":'')+S.names[i].replace(/"/g,'""')+'"',...[d.preis,d.werb,d.prod,d.abs,r.auftraege,r.menge,r.umsatz,r.aufwand,r.gewinn,r.bank,r.ek].map(x=>String(Math.round(x*100)/100).replace('.',','))])}));herunter('hoodie-werkstatt-ergebnisse.csv','\ufeff'+f.map(z=>z.join(';')).join('\r\n'),'text/csv')};
  $('#zu').onclick=()=>{if(!confirm('Letzte Auswertung zurücknehmen? Marktdaten und Entscheidungen der danach begonnenen Periode gehen verloren.'))return;S.res.pop();S.periode=S.res.length+1;S.params.length=S.news.length=S.ents.length=S.periode;S.ents[S.periode-1]={...S.ents[S.periode-1]};sichern();netzAn();tab='ents';leitung()};
- $('#auto').onchange=e=>{S.netz=e.target.checked?neuesNetz(S.names.length):null;sichern();netzAn();melde('Gespeichert. Zeige den Teams jetzt die QR-Codes neu.')};
+ if(NETZ)$('#auto').onchange=e=>{S.netz=e.target.checked?neuesNetz(S.names.length):null;sichern();netzAn();melde('Gespeichert. Zeige den Teams jetzt die QR-Codes neu.')};
  $('#neu').onclick=()=>{if(confirm('Laufendes Spiel wirklich löschen?')){localStorage.removeItem(KEY);S=null;startseite()}};
 }
 
@@ -2766,7 +2768,7 @@ function weg(){
  if(S){netzAn();leitung()}else startseite();
 }
 addEventListener('hashchange',()=>{if(location.hash)weg()});
-addEventListener('storage',e=>{if(e.key===KEY&&!T){const v=S&&JSON.stringify([S.id,S.netz&&S.netz.g]);const alt=JSON.stringify(S&&{...S,netz:0});S=lade(KEY);if(!S)return startseite();if(v!==JSON.stringify([S.id,S.netz&&S.netz.g]))netzAn();if(alt!==JSON.stringify({...S,netz:0}))leitung()}});
+addEventListener('storage',e=>{if(e.key===KEY&&!T){const v=S&&JSON.stringify([S.id,S.netz&&S.netz.g]);const alt=JSON.stringify(S&&{...S,netz:0});S=lade(KEY);if(!S)return startseite();if(!NETZ)S.netz=null;if(v!==JSON.stringify([S.id,S.netz&&S.netz.g]))netzAn();if(alt!==JSON.stringify({...S,netz:0}))leitung()}});
 /* nach Sperrbildschirm oder App-Wechsel trennt iPadOS die Verbindung: sofort neu aufbauen */
 const wieder=()=>{if(document.hidden)return;if(T)teamNetz();else if(S){netzAn();if(wachSoll)wach(true)}};
 document.addEventListener('visibilitychange',wieder);addEventListener('online',wieder);addEventListener('pageshow',e=>{if(e.persisted)wieder()});
