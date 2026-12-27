@@ -15,6 +15,9 @@ for(let r=1;r<=8;r++){await bild(p,'markt'+r);
   const gleich=await p.evaluate(i=>S.res.map(r=>[r[i].gewinn,r[i].bank,r[i].ek]),i),da=await k.evaluate(()=>T.res.map(r=>[r.gewinn,r.bank,r.ek]));
   gleich.flat().forEach((v,j)=>{if(Math.abs(v-da.flat()[j])>.01)err.push(`Abweichung R${r} T${i} ${v} ${da.flat()[j]}`)});
   if(await k.evaluate(()=>JSON.stringify(T).includes('"ew"')))err.push('Elastizitaet sichtbar');
+  if(r>1){const soll=await p.evaluate(()=>S.res.map(R=>R.reduce((s,x)=>s+x.menge,0))),t=await k.textContent('#m'),f=x=>x.toLocaleString('de-DE');
+   if(!t.includes(f(soll.at(-1))+' Stück')||!t.includes('Marktanteil'))err.push('Gesamtabsatz R'+r);
+   if(await k.evaluate(()=>T.vorabsatz)!==(r>2?soll.at(-2):null)||t.includes('Veränderung zur Vorperiode')!==(r>2))err.push('Vorperiode R'+r)}
   if(r===4&&i===0){await bild(k,'team-erg');await breit(k,'erg');await k.click('nav >> text=Verlauf');await bild(k,'team-verlauf');await k.click('nav >> text=Regeln');await bild(k,'team-regeln')}
   await k.click('nav >> text=Entscheidung');const vol=1900+r*50;
   await k.fill('#e-preis',String(38+i*2.5));await k.fill('#e-werb',String(4000+i*1500));await k.fill('#e-abs',String(vol));await k.fill('#e-prod',String(vol-(i%3)*150));

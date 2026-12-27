@@ -158,6 +158,11 @@ function team(){
  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tt=b.dataset.t;team();scrollTo(0,0)});
  ({erg:kErg,ent:kEnt,verlauf:kVerlauf,regeln:kRegeln})[tt]();
 }
+function markt(){
+ const M=T.markt,ges=M.reduce((s,x)=>s+x.menge,0),mp=M.reduce((s,x)=>s+x.preis,0)/M.length,ab=M[T.team].preis-mp,v=T.vorabsatz,plus=x=>x>0?'+':'';
+ const abst=Math.abs(ab)<.005?'genau im Durchschnitt':`${eur(Math.abs(ab),2)} ${ab>0?'darüber':'darunter'} (${plus(ab)}${zahl(ab/mp*100,1)} %)`;
+ return `<table><tr><th>Team</th><th>Preis</th><th>Verkauft</th><th>Marktanteil</th></tr>${M.map((x,i)=>`<tr class="${i===T.team?'ich':''}"><td>${esc(T.names[i])}</td><td>${eur(x.preis,2)}</td><td>${zahl(x.menge)}</td><td>${zahl(ges?x.menge/ges*100:0,1)} %</td></tr>`).join('')}</table>
+ <table style="margin-top:14px">${zeile('Durchschnittspreis aller Teams',eur(mp,2))}${zeile('Euer Preis',abst)}${zeile('Gesamtabsatz aller Teams',stk(ges))}${v===null?'':zeile('Veränderung zur Vorperiode',v?`${plus(ges-v)}${zahl(ges-v)} (${plus(ges-v)}${zahl((ges-v)/v*100,1)} %)`:plus(ges-v)+zahl(ges-v))}</table>`}
 function kErg(){
  const L=T.res.length,r=T.res[L-1],d=T.ents[L-1],p=T.params[L-1],plan=rechne(p,d,Math.min(d.abs,kapazitaet(p,d)),L>1?T.res[L-2]:START),pl=(a,b)=>zahl(b-a);
  const h=[];if(r.offen>0)h.push(`${stk(r.offen)} konntet ihr nicht fertigen. Diese Kunden sind weg, und euer Ruf leidet in der nächsten Periode.`);
@@ -168,7 +173,7 @@ function kErg(){
  ${T.periode<=PERIODEN?'<div class="reihe"><button class="haupt" id="w">Weiter zur Entscheidung</button></div>':''}
  <h2 style="margin-top:1.4em">Gesamtgewinn aller Teams</h2>${rangliste(T.names,T.markt.map(x=>x.ek),T.team)}
  <div class="zwei"><div><h3>Plan und Ist</h3><table><tr><th></th><th>Plan</th><th>Ist</th><th>Abweichung</th></tr>${[['Absatz (Stück)',plan.menge,r.menge],['Umsatz (€)',plan.umsatz,r.umsatz],['Aufwand (€)',plan.aufwand,r.aufwand],['Gewinn (€)',plan.gewinn,r.gewinn]].map(z=>`<tr><td>${z[0]}</td><td>${zahl(z[1])}</td><td>${zahl(z[2])}</td><td>${pl(z[1],z[2])}</td></tr>`).join('')}</table></div>
- <div><h3>Markt</h3><table><tr><th>Team</th><th>Preis</th><th>Verkauft</th></tr>${T.markt.map((x,i)=>`<tr class="${i===T.team?'ich':''}"><td>${esc(T.names[i])}</td><td>${eur(x.preis,2)}</td><td>${zahl(x.menge)}</td></tr>`).join('')}</table></div></div>
+ <div><h3>Markt</h3>${markt()}</div></div>
  <div class="zwei"><div><h3>Gewinn- und Verlustrechnung</h3>${guv(r)}</div><div><h3>Liquidität</h3>${liqui(r)}</div></div><h3>Bilanz am Ende der Periode</h3>${bilanz(r)}`;
  if($('#w'))$('#w').onclick=()=>{tt='ent';team();scrollTo(0,0)};
 }
