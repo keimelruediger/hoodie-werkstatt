@@ -16,6 +16,9 @@ Lade `index.html` und `hoodie.html` in denselben Ordner auf eine Webseite, die d
 - Zum Weiterspielen wählst du unter „Spiel verwalten“ oder auf der Startseite bei „Sicherung laden“ die Datei aus OneDrive. Das geht auch auf einem anderen Gerät, zum Beispiel am PC.
 - Safari kann Spielstände löschen, wenn du die Seite länger als eine Woche nicht öffnest. Sichere deshalb nach jeder Stunde, vor allem vor den Ferien.
 
+## Was die Teams über den Markt erfahren
+In Periode 1 nennt das Spiel eine Spanne für Aufträge und Preise. Ab Periode 2 steht dort nur, ob die Nachfrage leicht, spürbar oder deutlich steigt oder sinkt. Die Teams schätzen ihren Absatz dann selbst aus den eigenen Zahlen. Den genauen Wert siehst nur du unter „Marktdaten“.
+
 ## So rechnet das Spiel
 - Aufträge: Marktvolumen × (Durchschnittspreis / üblicher Marktpreis)^(−Elastizität Gesamtmarkt) × Werbewirkung. Die Aufteilung auf die Teams folgt Preis (Elastizität im Wettbewerb), Werbung und Ruf. Die Werte sind als positive Zahlen einzugeben.
 - Gefertigt wird nur, was bestellt ist. Es gibt kein Lager und keine Bestandsbewertung.

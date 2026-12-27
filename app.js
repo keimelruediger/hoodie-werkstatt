@@ -22,6 +22,13 @@ function linie(werte,titel){const W=640,H=230,l=78,b=34,min=Math.min(0,...werte)
 function rangliste(names,ek,ich){const o=names.map((n,i)=>({n,i,g:ek[i]-START.ek})).sort((a,b)=>b.g-a.g),m=Math.max(1,...o.map(x=>Math.abs(x.g)));
  return o.map(x=>{const platz=1+o.filter(y=>Math.round(y.g)>Math.round(x.g)).length;return `<div class="balken ${(ich===undefined?platz===1:x.i===ich)?'erst':''}"><span>${platz}</span><span>${esc(x.n)}</span><i style="width:${Math.max(0,x.g)/m*100}%"></i><span>${eur(x.g)}</span></div>`}).join('')}
 
+/* Prognose fuer die Teams: Periode 1 als Spanne, danach nur die Richtung zur Vorperiode */
+function prognose(p,v){
+ const r5=x=>Math.round(x/5)*5,preise=`${zahl(r5(p.ref*.85))} bis ${eur(r5(p.ref*1.15))}`;
+ if(!v)return`Die Marktforschung erwartet ${zahl(Math.round(p.vol*.85/100)*100)} bis ${zahl(Math.round(p.vol*1.1/100)*100)} Aufträge je Team. Vergleichbare Hoodies kosten ${preise}.`;
+ const x=p.vol/v.vol-1,a=Math.abs(x);
+ return`Marktforschung: Die Nachfrage ${a<.02?'bleibt etwa so hoch wie in der Vorperiode':`${x>0?'steigt':'sinkt'} ${a<.1?'leicht':a<.25?'spürbar':'deutlich'} gegenüber der Vorperiode`}.${p.ref!==v.ref?` Vergleichbare Hoodies kosten jetzt ${preise}.`:''}`}
+
 /* ---------- Spielleitung ---------- */
 const KEY='hoodie-spiel';let S=lade(KEY),tab='markt',wahl=0;
 const sichern=()=>{if(!speicher(KEY,S))melde('Speichern im Browser nicht möglich. Bitte regelmäßig eine Sicherung herunterladen.')};
@@ -111,14 +118,15 @@ function leitung(){
 }
 function tMarkt(){
  const p=P();
- $('#m').innerHTML=`<h1>Marktdaten für Periode ${S.periode}</h1><p>Lege die Werte fest, bevor du die QR-Codes zeigst. Kosten, Marktvolumen und Nachricht sehen die Teams. Elastizitäten und Werbewirkung bleiben verborgen.</p>
+ $('#m').innerHTML=`<h1>Marktdaten für Periode ${S.periode}</h1><p>Lege die Werte fest, bevor du die QR-Codes zeigst. Kosten und Nachricht sehen die Teams. Vom Marktvolumen erfahren sie nur eine Spanne oder die Richtung. Elastizitäten und Werbewirkung bleiben verborgen.</p>
  <div class="zwei"><div>${GRUPPEN.map(([g,f])=>`<h3>${g}</h3>${f.map(([k,n,h,e,st,mi,ma])=>`<div class="feld"><label for="p-${k}">${n}${h?`<small>${h}</small>`:''}</label><div class="ein"><input id="p-${k}" data-k="${k}" type="number" inputmode="decimal" step="any" min="${mi}" max="${ma}" value="${p[k]}"><span>${e}</span></div></div>`).join('')}`).join('')}</div>
  <div><h3>Nachricht an die Teams</h3><textarea id="news" rows="4" maxlength="180" aria-label="Nachricht an die Teams">${esc(S.news[S.periode-1]||'')}</textarea>
+ <h3>Prognose, die die Teams lesen</h3><p id="prog"></p>
  <h3>Fertige Ereignisse</h3><label for="sz">Ändert Werte und Nachricht<select id="sz"><option value="">Ereignis auswählen</option>${SZEN.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('')}</select></label>
  <h3>So reagiert die Kundschaft auf ein Team</h3><div id="kurve"></div>
  <p class="hint">Das Marktvolumen folgt einem Saisonverlauf. Alle anderen Werte gelten auch in den nächsten Perioden, bis du sie änderst.</p>
  <div class="reihe"><button class="haupt" id="w">Weiter zu den QR-Codes</button></div></div></div>`;
- const kurve=()=>{const n=S.names.length,f=x=>nachfrage({...p,wander:0},[...Array(n)].map((_,i)=>({preis:i?p.ref:x,werb:8000,prod:8000,abs:0,wstock:8000/(1-Math.min(p.nach,90)/100),ruf:1}))).auftraege[0];
+ const kurve=()=>{$('#prog').textContent=prognose(p,S.periode>1?S.params[S.periode-2]:null);const n=S.names.length,f=x=>nachfrage({...p,wander:0},[...Array(n)].map((_,i)=>({preis:i?p.ref:x,werb:8000,prod:8000,abs:0,wstock:8000/(1-Math.min(p.nach,90)/100),ruf:1}))).auftraege[0];
   const a=25,b=Math.max(p.max,p.ref+10),pts=[...Array(41)].map((_,i)=>{const x=a+(b-a)*i/40;return[x,f(x)]}),mx=Math.max(1,...pts.map(q=>q[1])),X=x=>54+(x-a)/(b-a)*350,Y=v=>14+200*(1-v/mx),r=f(p.ref),d=f(p.ref*1.1);
   $('#kurve').innerHTML=`<svg viewBox="0 0 430 262" style="width:100%" role="img" aria-label="Aufträge in Abhängigkeit vom Preis"><line x1="54" x2="404" y1="214" y2="214" stroke="#a1a8ad"/><polyline fill="none" stroke="#0073a8" stroke-width="4" points="${pts.map(q=>X(q[0])+','+Y(q[1])).join(' ')}"/><circle cx="${X(p.ref)}" cy="${Y(r)}" r="6" fill="#1f1a1d"/><text x="${X(p.ref)+10}" y="${Y(r)-8}">${zahl(r)} bei ${eur(p.ref)}</text><text x="48" y="20" text-anchor="end">${zahl(mx)}</text><text x="48" y="219" text-anchor="end">0</text><text x="54" y="236">25 €</text><text x="404" y="236" text-anchor="end">${eur(b)}</text><text x="229" y="256" text-anchor="middle">Preis eines Teams, alle anderen bei ${eur(p.ref)}</text></svg><p><b>Nur dieses Team wird 10 % teurer:</b> ${r?zahl((d/r-1)*100,1):0} % Aufträge.</p>`};
  kurve();
@@ -221,9 +229,9 @@ function kErg(){
 function kEnt(){
  const p=T.params[T.periode-1],L=T.res.length,vor=L?T.res[L-1]:START,K=`hoodie-team-${T.id}-${T.team}-${T.periode}`,st=lade(K)||{d:{},ab:false};
  const F=[['preis','Verkaufspreis je Hoodie',`${LIM.preis[0]} bis ${LIM.preis[1]} €`,'€'],['werb','Werbung','In Schritten von 100 €, höchstens 50.000 €','€'],['abs','Geplante Absatzmenge','So viel Material reserviert ihr beim Lieferanten','Stk.'],['prod','Geplante Produktionsmenge',`So viel Personal plant ihr ein, höchstens ${zahl(p.kap)} Stück`,'Stk.']];
- const pr=L&&T.params[L-1],neu=pr?PUB.filter(k=>k!=='vol'&&pr[k]!==p[k]):[];
+ const pr=L&&T.params[L-1],neu=pr?PUB.filter(k=>k!=='vol'&&k!=='ref'&&pr[k]!==p[k]):[];
  const nam={ref:'Üblicher Marktpreis',mat:'Material je Hoodie',lohn:'Fertigungslohn je Hoodie',fix:'Miete, Verwaltung, Vertrieb',ueb:'Mögliche Überstunden (%)',zus:'Überstundenzuschlag (%)',kap:'Maschinenkapazität',exp:'Expresszuschlag (%)',abn:'Mindermengengebühr',ziel:'Kunden mit Zahlungsziel (%)',dar:'Darlehenszins (%)',kk:'Kontokorrentzins (%)'};
- const kopf=`<div class="news">${T.news?`<p><b>${esc(T.news)}</b></p>`:''}<p>Marktforschung: rund ${zahl(p.vol)} Aufträge je Team, wenn der Marktpreis im Schnitt bei ${eur(p.ref)} liegt.</p>${neu.length?`<p>Geändert: ${neu.map(k=>`${nam[k]} ${zahl(pr[k],pr[k]%1?2:0)} → ${zahl(p[k],p[k]%1?2:0)}`).join(', ')}</p>`:''}</div>`;
+ const kopf=`<div class="news">${T.news?`<p><b>${esc(T.news)}</b></p>`:''}<p>${prognose(p,pr||null)}${pr?' Geht von eurem letzten Absatz aus und schätzt selbst.':''}</p>${neu.length?`<p>Geändert: ${neu.map(k=>`${nam[k]} ${zahl(pr[k],pr[k]%1?2:0)} → ${zahl(p[k],p[k]%1?2:0)}`).join(', ')}</p>`:''}</div>`;
  if(st.ab){const c=codeAus(T.id,T.team,T.periode,st.d);
   $('#m').innerHTML=`<h1>Zeigt diesen QR-Code der Spielleitung</h1><div class="zwei ab"><div class="qr">${qr(basis()+'#a='+c)}</div><div><p class="mut" style="margin:0">Eure Prüfzahl</p><div class="gross" id="pz">${pruefzahl(T.id,T.team,T.periode,st.d)}</div><p style="margin-top:14px">Steht bei der Spielleitung dieselbe Zahl, ist eure Entscheidung angekommen.</p><table>${F.map(f=>zeile(f[1],f[0]==='preis'?eur(st.d.preis,2):f[3]==='€'?eur(st.d[f[0]]):stk(st.d[f[0]]))).join('')}</table><div class="reihe"><button id="ae">Entscheidung ändern</button></div></div></div>`;wach(true);
   $('#ae').onclick=()=>{st.ab=false;speicher(K,st);kEnt()};return}
