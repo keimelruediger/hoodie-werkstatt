@@ -78,11 +78,11 @@ function linkAus(S,team){
   const diff=ps.slice(1).map((p,i)=>PUB.map((k,j)=>p[k]!==ps[i][k]?j.toString(36)+z36(p[k]*100):'').filter(Boolean).join('.')).join('_');
   const rows=S.res.map((r,i)=>{const d=S.ents[i][team];return[d.preis*10,d.werb/100,d.prod,d.abs,r[team].auftraege].map(z36).join('.')}).join('_');
   const L=S.res.length, markt=L?S.names.map((_,i)=>[S.ents[L-1][i].preis*10,S.res[L-1][i].menge,S.res[L-1][i].ek].map(z36).join('.')+(i===0&&L>1?'.'+z36(S.res[L-2].reduce((s,r)=>s+r.menge,0)):'')).join('_'):''; // 4. Wert beim ersten Team: Gesamtabsatz der Vorperiode
-  return ['1',z36(S.id),team,S.periode,S.names.map(txt).join(','),basis,diff,rows,markt,txt(S.news[S.periode-1]||'')].join('~');
+  return ['1',z36(S.id)+(S.netz?'.'+S.netz.g[team]:''),team,S.periode,S.names.map(txt).join(','),basis,diff,rows,markt,txt(S.news[S.periode-1]||'')].join('~');
 }
 function linkEin(s){
   const a=s.split('~');if(a.length!==10||a[0]!=='1')return null;
-  const T={id:a36(a[1]),team:+a[2],periode:+a[3],names:a[4].split(',').map(decodeURIComponent),news:decodeURIComponent(a[9])};
+  const T={id:a36(a[1].split('.')[0]),g:a[1].split('.')[1]||null,team:+a[2],periode:+a[3],names:a[4].split(',').map(decodeURIComponent),news:decodeURIComponent(a[9])};
   let p={};a[5].split('.').forEach((v,i)=>p[PUB[i]]=a36(v)/100);T.params=[p];
   if(T.periode>1)a[6].split('_').slice(0,Math.min(T.periode,PERIODEN)-1).forEach(x=>{p={...p};if(x)x.split('.').forEach(y=>p[PUB[a36(y[0])]]=a36(y.slice(1))/100);T.params.push(p)});
   T.ents=[];T.res=[];let v=START;
