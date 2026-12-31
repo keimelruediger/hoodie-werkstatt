@@ -24,7 +24,7 @@ button{font:inherit;font-weight:600;min-height:46px;padding:8px 16px;border-radi
 <script>{
 const $=i=>document.getElementById(i),KEY='hoodie-3d',NUR=location.hash==='#ansicht';if(NUR)document.body.classList.add('nur');
 const FARBEN=[['Weiß','#f4f1ee','#008ecc'],['Graumeliert','#a9a8aa','#1f1a1d'],['Schwarz','#232124','#ffffff'],['Marineblau','#24314f','#ffffff'],['Flaschengrün','#1f4a3a','#ffffff'],['Senfgelb','#d59a26','#1f1a1d']];
-let st={f:0,z1:'12b',z2:'Abschluss 2027'};try{st={...st,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}if(!FARBEN[st.f])st.f=0;
+let st={f:0,z1:'BK 2',z2:'Abschluss 2027'};try{st={...st,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}if(!FARBEN[st.f])st.f=0;if(st.z1==='12b')st.z1='BK 2';
 const merke=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 $('farben').innerHTML=FARBEN.map((f,i)=>`<input type="radio" name="farbe" id="farbe${i}" value="${i}" aria-label="${f[0]}" title="${f[0]}" style="--f:${f[1]}" ${i===+st.f?'checked':''}>`).join('');$('z1').value=st.z1;$('z2').value=st.z2;$('f').onsubmit=e=>e.preventDefault();
 function los(){
